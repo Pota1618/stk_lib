@@ -146,3 +146,59 @@ std::vector<T> convolution(const std::vector<T>& A, const std::vector<T>& B) {
 	}
 	return res;
 }
+
+/*
+ゼータ変換
+F(n) = Σ{n|i}{f(i)} ... n の倍数に変換をして全部足すということ
+F(n > N) := 0
+入力 f は in-place に更新されて F になる
+*/
+template<class T> void zeta_transform(std::vector<T>& f, const auto prime_q) {
+	int N = (int)f.size();
+	/*
+	定義通りに倍数をまとめると O(N log N) なので
+	素数を基底とした多次元立方体で累積和を取ることで高速化する
+	倍数をすべて足すので、指数が大きいほうを基準に累積和をとる。
+	エラストテネスのふるいと同じく O(N loglog N)
+	*/
+	for (int p = 2; p < N; ++p) if(prime_q(p)) {
+        // 座標が大きい方を起点として累積和をとる
+        for (int k = (N - 1) / p; k >= 1; --k) {
+            f[k] += f[k * p];
+        }
+    }
+}
+
+/*
+メビウス変換 (逆ゼータ変換)
+入力 F は in-place に更新されて f になる
+*/
+template<class T> void mobius_transform(std::vector<T>& F, const auto prime_q) {
+	int N = (int)F.size();
+	for(int p = 2; p < N; ++p) if(prime_q(p)) {
+		// 座標が小さい方を起点として差分をとる
+		for(int k = 1; k * p < N; ++k) {
+			F[k] -= F[k * p];
+		}
+	}
+}
+
+/*
+添字 GCD 畳み込み
+h(k) = Σ{ gcd(i,j)=k }{ f(i)*g(j) }
+gcd が k となるような添字のペアをすべてかけて足しこむ
+*/
+template<class T> std::vector<T> gcd_convolution(const std::vector<T>& f, const std::vector<T>& g, const auto prime_q) {
+	const int N = (int)std::max(f.size(), g.size());
+	std::vector<T> F(N), G(N), H(N);
+	for(int i = 0; i < (int)f.size(); ++i) F[i] = f[i];
+	for(int i = 0; i < (int)g.size(); ++i) G[i] = g[i];
+	
+	zeta_transform(F, prime_q);
+	zeta_transform(G, prime_q);
+	
+	for(int i = 0; i < N; ++i) H[i] = F[i] * G[i];
+	
+	mobius_transform(H, prime_q);
+	return H;
+}
