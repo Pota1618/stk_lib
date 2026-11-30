@@ -33,7 +33,7 @@ private:
 	
 public:
 	SparsePersistentLazySegTree() : root(std::make_shared<Node>()) {}
-	SparsePersistentLazySegTree(const std::vector<data_type>& vec) : root(std::make_shared<Node>()) {
+	explicit SparsePersistentLazySegTree(const std::vector<data_type>& vec) : root(std::make_shared<Node>()) {
 		build(root, vec, 0, 1ull << D);
 	}
 	
@@ -56,7 +56,7 @@ public:
 		return SparsePersistentLazySegTree(new_root);
 	}
 private:
-	SparsePersistentLazySegTree(node_ptr new_root) : root(new_root) {}
+	explicit SparsePersistentLazySegTree(node_ptr new_root) : root(new_root) {}
 
 	void build(node_ptr node, const std::vector<data_type>& vec, size_t nl, size_t nr) {
 		if(nl >= vec.size()) return;

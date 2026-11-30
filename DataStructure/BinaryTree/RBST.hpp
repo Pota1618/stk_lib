@@ -1,11 +1,10 @@
-﻿#include <concepts>
+#pragma once
+
 #include <utility>
 #include <memory>
 #include <cstdint>
-#include <cassert>
-#include <type_traits>
 
-#include "stk/DataStructure/BinaryTree/BinaryTree.hpp"
+#include "BinaryTreeNodeConcept.hpp"
 
 template <BinaryTreeNodeConcept Node>
 class RandomizedBinarySearchTree {
@@ -173,6 +172,22 @@ public:
 	}
 };
 
-template <typename T> using RBSTSet = BinaryTreeSet<RandomizedBinarySearchTree<BinaryTreeNodeBase<T>>>;
-template <typename K, typename V> using RBSTMap = BinaryTreeMap<RandomizedBinarySearchTree<BinaryTreeMapNode<K, V>>>;
-template <MapMonoid MM> using RBSTArray = BinaryTreeArray<LazyRandomizedBinarySearchTree<LazyBinaryTreeNode<MM>>>;
+
+#include "stk/Math/Monoid.hpp"
+#include "BinaryTreeNode.hpp"
+
+#include "BinaryTreeArray.hpp"
+template <MapMonoid MM> 
+using LazyRBSTArray = LazyBinaryTreeArray<LazyRandomizedBinarySearchTree<LazyBinaryTreeNode<MM, false>>>;
+
+#include "PersistentBinaryTreeArray.hpp"
+template <MapMonoid MM> 
+using PersistentRBSTArray = PersistentBinaryTreeArray<LazyRandomizedBinarySearchTree<LazyBinaryTreeNode<MM, true>>>;
+
+#include "BinaryTreeSet.hpp"
+template <class T>
+using RBSTSet = BinaryTreeSet<RandomizedBinarySearchTree<BinaryTreeNode<T>>>;
+
+#include "BinaryTreeMap.hpp"
+template <class K, class V>
+using RBSTMap = BinaryTreeMap<RandomizedBinarySearchTree<BinaryTreeMapNode<K, V>>>;

@@ -1,0 +1,33 @@
+#pragma once
+
+#include <concepts>
+#include <cstdint>
+#include <utility>
+
+template <class Tree> 
+concept BinaryTreeConcept = requires (
+	typename Tree::key_type key_type,
+	typename Tree::node_type node_type,
+	typename Tree::node_ptr_type ptr_type
+) {
+	// node_ptr merge(ptr l, ptr r)
+	{ Tree::merge(ptr_type, ptr_type) } -> std::same_as<decltype(ptr_type)>;
+	
+	// pair<node_ptr, node_ptr> split(node_ptr root, ll num_left);
+	{ Tree::split(ptr_type, std::declval<int64_t>()) } 
+		-> std::same_as<typename std::pair<decltype(ptr_type), decltype(ptr_type)>>;
+		
+	// node_ptr insert(root, idx, node)
+	{ Tree::insert(ptr_type, std::declval<int64_t>(), ptr_type) } -> std::same_as<decltype(ptr_type)>;
+	
+	// node_ptr erase(root, idx)
+	{ Tree::erase(ptr_type, std::declval<int64_t>()) } -> std::same_as<decltype(ptr_type)>;
+	
+	// node_ptr get(root, idx)
+	{ Tree::get(ptr_type, std::declval<int64_t>()) } -> std::same_as<decltype(ptr_type)>;
+};
+
+template <class Tree>
+concept LazyBinaryTreeConcept = BinaryTreeConcept<Tree> && requires {
+	typename Tree::lazy_type;
+};;

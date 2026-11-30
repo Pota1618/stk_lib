@@ -1,0 +1,41 @@
+#pragma once
+
+#include <functional>
+#include <memory>
+
+template <class Node>
+concept PathCopyingBinaryTreeNodeConcept = Node::enable_path_copying;
+
+template <class Node>
+concept BinaryTreeNodeConcept = requires (
+	Node::node_type node, 
+	Node::node_ptr_type node_ptr, 
+	typename Node::key_type key_type 
+) {
+	requires std::same_as<decltype(node.key), decltype(key_type)>;
+	requires std::same_as<decltype(node.left), decltype(node_ptr)>;
+	requires std::same_as<decltype(node.right), decltype(node_ptr)>;
+	requires std::same_as<decltype(node.subtree_size), int64_t>;
+	{ node.update() } -> std::same_as<void>;
+};
+
+template <class Node>
+concept LazyBinaryTreeNodeConcept = 
+BinaryTreeNodeConcept<Node> &&
+requires (
+	Node::node_type node,
+	Node::node_ptr_type node_ptr,
+	typename Node::key_monoid key_monoid,
+	typename Node::lazy_monoid lazy_monoid,
+	typename Node::key_type key_type,
+	typename Node::lazy_type lazy_type
+) {
+	requires std::same_as<decltype(node.rev), bool>;
+	requires std::same_as<decltype(node.key), decltype(key_type)>;
+	requires std::same_as<decltype(node.prod), decltype(key_type)>;
+	requires std::same_as<decltype(node.lazy), decltype(lazy_type)>;
+	
+	{ Node::enable_path_copying } -> std::convertible_to<bool>;
+	{ node.propagate() } -> std::same_as<void>;
+	{ node.map(lazy_type, std::declval<bool>()) } -> std::same_as<void>;
+};

@@ -1,3 +1,5 @@
+#pragma once
+
 #include <concepts>
 #include <utility>
 #include <cmath>
@@ -48,7 +50,7 @@ struct AddGroup : AddMonoid<T> {
 template <typename T = int64_t>
 struct MulMonoid {
 	using value_type = T;
-	static constexpr bool commutative = true;
+	// static constexpr bool commutative = true;
 	static T e() { return 1; }
 	static T op(T a, T b) { return a * b; }
 };
@@ -56,7 +58,7 @@ struct MulMonoid {
 template <typename T = int64_t>
 struct Min {
 	using value_type = T;
-	static constexpr bool commutative = true;
+	// static constexpr bool commutative = true;
 	static T e() { return INF; }
 	static T op(T a, T b) { return std::min(a, b); }
 };
@@ -64,7 +66,7 @@ struct Min {
 template <typename T = int64_t>
 struct MaxMonoid {
 	using value_type = T;
-	static constexpr bool commutative = true;
+	// static constexpr bool commutative = true;
 	static T e() { return -INF; }
 	static T op(T a, T b) { return std::max(a, b); }
 };
