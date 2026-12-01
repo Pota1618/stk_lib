@@ -1,20 +1,148 @@
+#include "stk/Test/RandomGenerator.hpp"
 #include "stk/DataStructure/BinaryTree/RBST.hpp"
-
 #include "stk/Math/ModInt.hpp"
-using mint = ModInt998244353;
 
 #include <iostream>
 #include <vector>
 #include <cassert>
+#include <algorithm>
+
+namespace Test {
 using namespace std;
 
-void PersistentRBSTArrayTest(int N) {
-	using RBSTArray = PersistentRBSTArray<RangeAffineRangeSum<mint>>;
+#include "stk/DataStructure/BinaryTree/BinaryTreeArray.hpp"
+void RBSTArrayTest(const int N, const uint64_t seed) {
+	printf("Begin : RBSTArrayTest\n");
+	printf("seed = %lld, N = %d\n", seed, N);
+	
+	RandomNumberGenerator rng(seed);
+	using u64 = unsigned long long;
+	BinaryTreeArray<RBST<u64>> A;
+	vector<u64> B;
+	for(int i = 0; i < N; ++i) {
+		u64 a = rng();
+		A.insert(i, a);
+		B.emplace_back(a);
+	}
+	
+	const auto Check = [&]() -> bool {
+		if(A.size() != (int64_t)B.size()) return false;
+		for(int i = 0; i < A.size(); ++i) {
+			if(A.get(i) != B[i]) return false;
+		}
+		return true;
+	};
+	
+	for(int qi = 0; qi < 1000; ++qi) {
+		u64 q = rng() % 3;
+		if(q == 0 && A.size() > 1) {
+			u64 k = rng() % A.size();
+			assert(A.get(k) == B[k]);
+		}
+		else if(q == 1) {
+			u64 k = rng.u64_less_than(A.size() + 1);
+			u64 v = rng();
+			A.insert(k, v);
+			B.insert(B.begin() + k, v);
+		}
+		else if(q == 2 && A.size()) {
+			u64 k = rng.u64_less_than(A.size());
+			A.erase(k);
+			B.erase(B.begin() + k);
+		}
+		assert(Check());
+	}
+	printf("End : RBSTArrayTest\n");
+}
+
+void RunRBSTArrayTest() {
+	RBSTArrayTest(0, 0);
+	RBSTArrayTest(1000, 1);
+}
+
+#include "stk/DataStructure/BinaryTree/LazyBinaryTreeArray.hpp"
+void LazyBinaryTreeArrayTest(int N, uint64_t seed) {
+	printf("Begin : LazyBinaryTreeArrayTest\n");
+	printf("seed = %lld, N = %d\n", seed, N);
+	
+	RandomNumberGenerator rng(seed);
+	using mint = ModInt998244353;
+	using MM = RangeAffineRangeSum<mint>;
+	
+	LazyBinaryTreeArray<LazyRBST<MM>> A;
+	vector<mint> B;
+	
+	for(int i = 0; i < N; ++i) {
+		auto a = rng.u64_less_than(mint::mod());
+		A.insert(i, a);
+		B.emplace_back(a);
+	}
+	
+	for(int qi = 0; qi < 1000; ++qi) {
+		auto q = rng.u64_less_than(6);
+		if(q == 0) { // get
+			if(B.size() == 0) continue;
+			auto k = rng.u64_less_than(B.size());
+			assert(A.get(k).val() == B.at(k).val());
+		}
+		else if(q == 1) { // reverse
+			auto [l, r] = rng.u64_range(B.size());
+			A.reverse(l, r);
+			reverse(B.begin() + l, B.begin() + r);
+		}
+		else if(q == 2) { // apply
+			auto [l, r] = rng.u64_range(B.size());
+			auto a = rng.u64_less_than(mint::mod());
+			auto b = rng.u64_less_than(mint::mod());
+			A.apply(l, r, {a, b});
+			for(auto i = l; i < r; ++i) B[i] = a * B[i] + b;
+		}
+		else if(q == 3) { // prod
+			auto [l, r] = rng.u64_range(B.size());
+			auto res_a = A.prod(l, r);
+			auto res_b = mint::raw(0);
+			for(auto i = l; i < r; ++i) res_b += B[i];
+			assert(res_a.val() == res_b.val());
+		}
+		else if(q == 4) { // insert
+			auto k = rng.u64_less_than(B.size() + 1);
+			mint v(rng());
+			A.insert(k, v);
+			B.insert(B.begin() + k, v);
+		}
+		else if(q == 5) { //erase
+			if(B.size() == 0) continue;
+			auto k = rng.u64_less_than(B.size());
+			A.erase(k);
+			B.erase(B.begin() + k);
+		}
+		// check
+		assert(A.size() == (int64_t)B.size());
+		for(int i = 0; i < A.size(); ++i) {
+			assert(A.get(i).val() == B.at(i).val());
+		}
+	}
+	printf("End : LazyBinaryTreeArrayTest\n");
+}
+
+void RunLazyBinaryTreeArrayTest() {
+	LazyBinaryTreeArrayTest(0, 4);
+	LazyBinaryTreeArrayTest(1000, 5);
+}
+
+#include "stk/DataStructure/BinaryTree/PersistentLazyBinaryTreeArray.hpp"
+void PersistentLazyRBSTArrayTest(int N, uint64_t seed) {
+	printf("Begin : PersistentLazyRBSTArrayTest\n");
+	printf("seed = %lld, N = %d", seed, N);
+	
+	using mint = ModInt998244353;
+	RandomNumberGenerator rng(seed);
+	using RBSTArray = PersistentLazyRBSTArray<RangeAffineRangeSum<mint>>;
 	vector<RBSTArray> A(1);
 	vector<vector<mint>> B(1);
 	
 	for(int i = 0; i < N; ++i) {
-		int val = rand() % 998244353;
+		int val = rng() % mint::mod();
 		B.back().emplace_back(val);
 		A[0] = A[0].insert(i, val);
 	}
@@ -35,7 +163,7 @@ void PersistentRBSTArrayTest(int N) {
 	constexpr bool INPUT_FROM_FILE = false;
 	const auto InputInt = [&](int& val, int mx) { 
 		if constexpr (INPUT_FROM_FILE) cin >> val;
-		else val = rand() % mx;
+		else val = rng() % mx;
 	};
 	const auto InputRange = [&](int& l, int& r, int mx) {
 		InputInt(l, mx + 1);
@@ -44,7 +172,7 @@ void PersistentRBSTArrayTest(int N) {
 	};
 	const auto InputCommand = [&](string& cmd) {
 		if constexpr (INPUT_FROM_FILE) cin >> cmd;
-		else cmd = command_vec[rand() % command_vec.size()];
+		else cmd = command_vec[rng() % command_vec.size()];
 	};
 	
 	const auto ProcessCommand = [&](const int arr_id, const string& command) {
@@ -178,7 +306,6 @@ void PersistentRBSTArrayTest(int N) {
 				assert(arr[j].val() == B[i][j].val());
 			}
 		}
-		
 		cout << "Validated\n";
 	};
 	const auto Validate2 = [&](int x, int y) {
@@ -198,18 +325,22 @@ void PersistentRBSTArrayTest(int N) {
 			cout << "Invalid Target\n";
 			continue;
 		}
-		
 		ProcessCommand(target, command);
-		// PrintAll();
-		
 		Validate2(target, (int)B.size() - 1);
-		
 	}
 	Validate();
-	cout << endl;
+	printf("End : PersistentLazyRBSTArrayTest\n");
 }
 
-void BinarySearchTreeTest() {
-	PersistentRBSTArrayTest(0);
-	PersistentRBSTArrayTest(100);
+void RunPersistentLazyRBSTArrayTest() {
+	PersistentLazyRBSTArrayTest(0, 0);
+	PersistentLazyRBSTArrayTest(100, 1);
 }
+
+void RunAllTests() {
+	RunRBSTArrayTest();
+	RunPersistentLazyRBSTArrayTest();
+	RunLazyBinaryTreeArrayTest();
+}
+
+} // namespace Test;
