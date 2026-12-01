@@ -4,12 +4,16 @@
 #include <cstdint>
 #include <utility>
 
+#include "BinaryTreeNodeConcept.hpp"
+
 template <class Tree> 
 concept BinaryTreeConcept = requires (
 	typename Tree::key_type key_type,
 	typename Tree::node_type node_type,
 	typename Tree::node_ptr_type ptr_type
 ) {
+	requires BinaryTreeNodeConcept<decltype(node_type)>;
+	
 	// node_ptr merge(ptr l, ptr r)
 	{ Tree::merge(ptr_type, ptr_type) } -> std::same_as<decltype(ptr_type)>;
 	
@@ -30,4 +34,5 @@ concept BinaryTreeConcept = requires (
 template <class Tree>
 concept LazyBinaryTreeConcept = BinaryTreeConcept<Tree> && requires {
 	typename Tree::lazy_type;
+	requires LazyBinaryTreeNodeConcept<typename Tree::node_type>;
 };;

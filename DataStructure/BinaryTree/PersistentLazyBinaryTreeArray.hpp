@@ -3,7 +3,7 @@
 #include "BinaryTreeConcept.hpp"
 
 template <LazyBinaryTreeConcept Tree>
-class PersistentBinaryTreeArray {
+class PersistentLazyBinaryTreeArray {
 private:
 	using key_type = Tree::key_type;
 	using lazy_type = Tree::lazy_type;
@@ -13,9 +13,9 @@ private:
 public:
 	struct Iterator {
 		int64_t idx;
-		const PersistentBinaryTreeArray* ptr;
+		const PersistentLazyBinaryTreeArray* ptr;
 		
-		Iterator(int64_t _idx, const PersistentBinaryTreeArray* _ptr) : idx(_idx), ptr(_ptr) {}
+		Iterator(int64_t _idx, const PersistentLazyBinaryTreeArray* _ptr) : idx(_idx), ptr(_ptr) {}
 		bool operator==(const Iterator& other) const { return idx == other.idx && ptr == other.ptr; }
 		bool operator!=(const Iterator& other) const { return !(*this==other); }
 		void operator++() { assert(idx < node_type::size(ptr->root)); ++idx; }
@@ -23,8 +23,8 @@ public:
 		key_type operator*() const { return ptr->get(idx); }
 	};
 
-	PersistentBinaryTreeArray() : root(nullptr) {}
-	explicit PersistentBinaryTreeArray(node_ptr_type new_root) : root(new_root) {}
+	PersistentLazyBinaryTreeArray() : root(nullptr) {}
+	explicit PersistentLazyBinaryTreeArray(node_ptr_type new_root) : root(new_root) {}
 	
 	int64_t size() const { return node_type::size(root); }
 	Iterator begin() const { return Iterator(0, this); }
@@ -36,8 +36,8 @@ public:
 		return node->key;
 	}
 	
-	PersistentBinaryTreeArray reverse(int64_t l, int64_t r) const {
-		if(l == r) { return PersistentBinaryTreeArray(node_type::duplicate_node(root)); }
+	PersistentLazyBinaryTreeArray reverse(int64_t l, int64_t r) const {
+		if(l == r) { return PersistentLazyBinaryTreeArray(node_type::duplicate_node(root)); }
 		assert(l < r && 0 <= l && l < size() && 0 < r && r <= size());
 		
 		auto new_root = node_type::duplicate_node(root);
@@ -46,11 +46,11 @@ public:
 		auto [nt, nr] = Tree::split(nm, r-l);
 		nt->map(node_type::lazy_monoid::e(), true);
 		new_root = Tree::merge(Tree::merge(nl, nt), nr);
-		return PersistentBinaryTreeArray(new_root);
+		return PersistentLazyBinaryTreeArray(new_root);
 	}
 	
-	PersistentBinaryTreeArray apply(int64_t l, int64_t r, const lazy_type& f) const {
-		if(l >= r) return PersistentBinaryTreeArray(node_type::duplicate_node(root));
+	PersistentLazyBinaryTreeArray apply(int64_t l, int64_t r, const lazy_type& f) const {
+		if(l >= r) return PersistentLazyBinaryTreeArray(node_type::duplicate_node(root));
 		assert(0 <= l && l < size() && 0 < r && r <= size());
 		
 		auto new_root = node_type::duplicate_node(root);
@@ -59,7 +59,7 @@ public:
 		auto [nt, nr] = Tree::split(nm, r-l);
 		nt->map(f, false);
 		new_root = Tree::merge(Tree::merge(nl, nt), nr);
-		return PersistentBinaryTreeArray(new_root);
+		return PersistentLazyBinaryTreeArray(new_root);
 	}
 	
 	key_type prod(int64_t l, int64_t r) const {
@@ -72,41 +72,41 @@ public:
 		return res;
 	}
 	
-	PersistentBinaryTreeArray insert(int64_t idx, const key_type& x) const {
+	PersistentLazyBinaryTreeArray insert(int64_t idx, const key_type& x) const {
 		assert(0 <= idx && idx <= size());
 		auto [l, r] = Tree::split(node_type::duplicate_node(root), idx);
 		l = Tree::merge(l, std::make_shared<node_type>(x));
 		auto new_root = Tree::merge(l, r);
-		return PersistentBinaryTreeArray(new_root);
+		return PersistentLazyBinaryTreeArray(new_root);
 	}
 	
-	PersistentBinaryTreeArray erase(int64_t idx) const {
+	PersistentLazyBinaryTreeArray erase(int64_t idx) const {
 		assert(0 <= idx && idx < size());
 		auto [l, m] = Tree::split(node_type::duplicate_node(root), idx);
 		auto [t, r] = Tree::split(m, 1);
 		auto new_root = Tree::merge(l, r);
-		return PersistentBinaryTreeArray(new_root);
+		return PersistentLazyBinaryTreeArray(new_root);
 	}
 	
-	PersistentBinaryTreeArray duplicate() const {
-		return PersistentBinaryTreeArray(node_type::duplicate_node(root));
+	PersistentLazyBinaryTreeArray duplicate() const {
+		return PersistentLazyBinaryTreeArray(node_type::duplicate_node(root));
 	}
 	
-	std::pair<PersistentBinaryTreeArray, PersistentBinaryTreeArray> split(int64_t k) const {
+	std::pair<PersistentLazyBinaryTreeArray, PersistentLazyBinaryTreeArray> split(int64_t k) const {
 		auto [l, r] = Tree::split(node_type::duplicate_node(root), k);
-		return std::make_pair(PersistentBinaryTreeArray(l), PersistentBinaryTreeArray(r));
+		return std::make_pair(PersistentLazyBinaryTreeArray(l), PersistentLazyBinaryTreeArray(r));
 	}
 	
-	PersistentBinaryTreeArray merge(const PersistentBinaryTreeArray& r) const {
+	PersistentLazyBinaryTreeArray merge(const PersistentLazyBinaryTreeArray& r) const {
 		auto new_root = Tree::merge(node_type::duplicate_node(root), node_type::duplicate_node(r.root));
-		return PersistentBinaryTreeArray(new_root);
+		return PersistentLazyBinaryTreeArray(new_root);
 	}
 	
-	PersistentBinaryTreeArray copy(const PersistentBinaryTreeArray& src, int64_t src_l, int64_t dst_l, int64_t len) const {
+	PersistentLazyBinaryTreeArray copy(const PersistentLazyBinaryTreeArray& src, int64_t src_l, int64_t dst_l, int64_t len) const {
 		assert(0 <= src_l && src_l + len <= src.size());
 		assert(0 <= dst_l && dst_l + len <= this->size());
 		
-		PersistentBinaryTreeArray sl, sm, sr, dl, dm, dr;
+		PersistentLazyBinaryTreeArray sl, sm, sr, dl, dm, dr;
 		std::tie(sl, sm) = src.split(src_l);
 		std::tie(sm, sr) = sm.split(len);
 		std::tie(dl, dm) = this->split(dst_l);

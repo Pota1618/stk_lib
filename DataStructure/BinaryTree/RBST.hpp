@@ -182,15 +182,15 @@ using MapRBST = RandomizedBinarySearchTree<BinaryTreeMapNode<K, V>>;
 template <MapMonoid MM>
 using LazyRBST = LazyRandomizedBinarySearchTree<LazyBinaryTreeNode<MM, false>>;
 template <MapMonoid MM>
-using PersistentRBST = LazyRandomizedBinarySearchTree<LazyBinaryTreeNode<MM, true>>;
+using PersistentLazyRBST = LazyRandomizedBinarySearchTree<LazyBinaryTreeNode<MM, true>>;
 
-#include "BinaryTreeArray.hpp"
+#include "LazyBinaryTreeArray.hpp"
 template <MapMonoid MM> 
 using LazyRBSTArray = LazyBinaryTreeArray<LazyRBST<MM>>;
 
-#include "PersistentBinaryTreeArray.hpp"
+#include "PersistentLazyBinaryTreeArray.hpp"
 template <MapMonoid MM> 
-using PersistentRBSTArray = PersistentBinaryTreeArray<PersistentRBST<MM>>;
+using PersistentLazyRBSTArray = PersistentLazyBinaryTreeArray<PersistentLazyRBST<MM>>;
 
 #include "BinaryTreeSet.hpp"
 template <class T>
