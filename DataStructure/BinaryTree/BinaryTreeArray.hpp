@@ -6,7 +6,7 @@
 
 template <BinaryTreeConcept Tree>
 class BinaryTreeArray {
-private:
+protected:
     using tree_type = Tree;
     using key_type = tree_type::key_type;
     using node_type = tree_type::node_type;
@@ -24,6 +24,12 @@ public:
 		void operator--() { assert(0 < idx); --idx; }
 		key_type operator*() const { return ptr->get(idx); }
 	};
+    
+    BinaryTreeArray() : root(nullptr) {}
+    explicit BinaryTreeArray(node_ptr_type root) : root(root) {}
+    
+    node_ptr_type get_root() const { return root; }
+    void set_root(node_ptr_type new_root) { root = new_root; }
     
     int64_t size() const { return node_type::size(root); }
     Iterator begin() const { return Iterator(0, this); }

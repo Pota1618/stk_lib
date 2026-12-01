@@ -90,11 +90,10 @@ public:
 template <LazyBinaryTreeNodeConcept Node>
 class LazyRandomizedBinarySearchTree {
 public:
+	using node_type = Node;
 	using key_type = Node::key_type;
 	using lazy_type = Node::lazy_type;
-	using node_type = Node;
 	using node_ptr_type = std::shared_ptr<node_type>;
-	
 public:
 	static uint64_t xor_shift() {
 		static uint64_t x = 123456789, y = 362436069, z = 521288629, w = 88675123;
@@ -103,6 +102,10 @@ public:
 	}
 	
 	static node_ptr_type merge(node_ptr_type l, node_ptr_type r) {
+		if constexpr (node_type::enable_path_copying) {
+			l = node_type::duplicate_node(l);
+			r = node_type::duplicate_node(r);
+		}
 		if(l == nullptr) return r;
 		if(r == nullptr) return l;
 		
@@ -123,6 +126,9 @@ public:
 	// split tree into [k elements] and [(size(tree) - k) elements]
 	static std::pair<node_ptr_type, node_ptr_type> split(node_ptr_type tree, int64_t k) {
 		if(tree == nullptr) return std::make_pair(nullptr, nullptr);
+		if constexpr (node_type::enable_path_copying) {
+			tree = node_type::duplicate_node(tree);
+		}
 		tree->propagate();
 		if(k <= Node::size(tree->left)) {
 			// 左のノードからから k 個切り離す
@@ -183,19 +189,3 @@ template <MapMonoid MM>
 using LazyRBST = LazyRandomizedBinarySearchTree<LazyBinaryTreeNode<MM, false>>;
 template <MapMonoid MM>
 using PersistentLazyRBST = LazyRandomizedBinarySearchTree<LazyBinaryTreeNode<MM, true>>;
-
-#include "LazyBinaryTreeArray.hpp"
-template <MapMonoid MM> 
-using LazyRBSTArray = LazyBinaryTreeArray<LazyRBST<MM>>;
-
-#include "PersistentLazyBinaryTreeArray.hpp"
-template <MapMonoid MM> 
-using PersistentLazyRBSTArray = PersistentLazyBinaryTreeArray<PersistentLazyRBST<MM>>;
-
-#include "BinaryTreeSet.hpp"
-template <class T>
-using RBSTSet = BinaryTreeSet<RBST<T>>;
-
-#include "BinaryTreeMap.hpp"
-template <class K, class V>
-using RBSTMap = BinaryTreeMap<MapRBST<K, V>>;

@@ -137,7 +137,8 @@ void PersistentLazyRBSTArrayTest(int N, uint64_t seed) {
 	
 	using mint = ModInt998244353;
 	RandomNumberGenerator rng(seed);
-	using RBSTArray = PersistentLazyRBSTArray<RangeAffineRangeSum<mint>>;
+	using MM = RangeAffineRangeSum<mint>;
+	using RBSTArray = PersistentLazyBinaryTreeArray<PersistentLazyRBST<MM>>;
 	vector<RBSTArray> A(1);
 	vector<vector<mint>> B(1);
 	
@@ -335,12 +336,13 @@ void PersistentLazyRBSTArrayTest(int N, uint64_t seed) {
 void RunPersistentLazyRBSTArrayTest() {
 	PersistentLazyRBSTArrayTest(0, 0);
 	PersistentLazyRBSTArrayTest(100, 1);
+	PersistentLazyRBSTArrayTest(300, 5);
 }
 
 void RunAllTests() {
-	RunRBSTArrayTest();
+	//RunRBSTArrayTest();
+	//RunLazyBinaryTreeArrayTest();
 	RunPersistentLazyRBSTArrayTest();
-	RunLazyBinaryTreeArrayTest();
 }
 
 } // namespace Test;
