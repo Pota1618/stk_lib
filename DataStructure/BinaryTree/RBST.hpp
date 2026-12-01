@@ -172,22 +172,30 @@ public:
 	}
 };
 
-
 #include "stk/Math/Monoid.hpp"
 #include "BinaryTreeNode.hpp"
 
+template <class T>
+using RBST = RandomizedBinarySearchTree<BinaryTreeNode<T>>;
+template <class K, class V>
+using MapRBST = RandomizedBinarySearchTree<BinaryTreeMapNode<K, V>>;
+template <MapMonoid MM>
+using LazyRBST = LazyRandomizedBinarySearchTree<LazyBinaryTreeNode<MM, false>>;
+template <MapMonoid MM>
+using PersistentRBST = LazyRandomizedBinarySearchTree<LazyBinaryTreeNode<MM, true>>;
+
 #include "BinaryTreeArray.hpp"
 template <MapMonoid MM> 
-using LazyRBSTArray = LazyBinaryTreeArray<LazyRandomizedBinarySearchTree<LazyBinaryTreeNode<MM, false>>>;
+using LazyRBSTArray = LazyBinaryTreeArray<LazyRBST<MM>>;
 
 #include "PersistentBinaryTreeArray.hpp"
 template <MapMonoid MM> 
-using PersistentRBSTArray = PersistentBinaryTreeArray<LazyRandomizedBinarySearchTree<LazyBinaryTreeNode<MM, true>>>;
+using PersistentRBSTArray = PersistentBinaryTreeArray<PersistentRBST<MM>>;
 
 #include "BinaryTreeSet.hpp"
 template <class T>
-using RBSTSet = BinaryTreeSet<RandomizedBinarySearchTree<BinaryTreeNode<T>>>;
+using RBSTSet = BinaryTreeSet<RBST<T>>;
 
 #include "BinaryTreeMap.hpp"
 template <class K, class V>
-using RBSTMap = BinaryTreeMap<RandomizedBinarySearchTree<BinaryTreeMapNode<K, V>>>;
+using RBSTMap = BinaryTreeMap<MapRBST<K, V>>;
