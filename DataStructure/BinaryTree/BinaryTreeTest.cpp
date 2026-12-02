@@ -60,6 +60,73 @@ void RunRBSTArrayTest() {
 	RBSTArrayTest(1000, 1);
 }
 
+#include "stk/DataStructure/BinaryTree/PersistentBinaryTreeArray.hpp"
+void PersistentRBSTArrayTest(const int N, const uint64_t seed) {
+	printf("Begin : PersistentRBSTArrayTest\n");
+	printf("seed = %lld, N = %d\n", seed, N);
+	
+	RandomNumberGenerator rng(seed);
+	using u64 = uint64_t;
+	using PersistentRBSTArray = PersistentBinaryTreeArray<PersistentRBST<u64>>;
+	
+	vector<PersistentRBSTArray> A(1);
+	vector<vector<u64>> B(1);
+	
+	for(int i = 0; i < N; ++i) {
+		auto x = rng();
+		A[0] = A[0].insert(i, x);
+		B[0].emplace_back(x);
+	}
+	
+	for(int qi = 0; qi < 500; ++qi) {
+		auto q = rng() % 3;
+		auto k = rng.u64_less_than(B.size());
+		const auto& arr = A[k];
+		auto brr = B[k];
+		
+		if(q == 1) { // insert
+			auto idx = rng.u64_less_than(brr.size() + 1);
+			auto val = rng();
+			A.emplace_back(arr.insert(idx, val));
+			brr.insert(brr.begin() + idx, val);
+			B.emplace_back(brr);
+		}
+		else if(q == 2) { // erase
+			if(brr.size() == 0) continue;
+			auto idx = rng.u64_less_than(brr.size());
+			A.emplace_back(arr.erase(idx));
+			brr.erase(brr.begin() + idx);
+			B.emplace_back(brr);
+		}
+		
+		assert(A.back().size() == (int64_t)B.back().size());
+		
+		// random check
+		for(int i = 0; i < 10; ++i) {
+			auto random_idx = rng.u64_less_than(B.size());
+			const auto& rand_a = A[random_idx];
+			const auto& rand_b = B[random_idx];
+			assert(rand_a.size() == (int64_t)rand_b.size());
+			if(rand_b.size() == 0) continue;
+			auto idx = rng.u64_less_than(rand_b.size());
+			assert(rand_b[idx] == rand_a.get(idx));
+		}
+	}
+	// check all
+	for(int i = 0; i < (int)B.size(); ++i) {
+		assert((int64_t)B[i].size() == A[i].size());
+		vector<u64> a;
+		for(u64 x : A[i]) a.emplace_back(x);
+		assert(a == B[i]);
+	}
+	printf("End : PersistentRBSTArrayTest\n");
+}
+
+void RunPersistentRBSTArrayTest() {
+	PersistentRBSTArrayTest(0, 8);
+	PersistentRBSTArrayTest(200, 9);
+}
+
 #include "stk/DataStructure/BinaryTree/LazyBinaryTreeArray.hpp"
 void LazyBinaryTreeArrayTest(int N, uint64_t seed) {
 	printf("Begin : LazyBinaryTreeArrayTest\n");
@@ -340,9 +407,10 @@ void RunPersistentLazyRBSTArrayTest() {
 }
 
 void RunAllTests() {
-	//RunRBSTArrayTest();
+	RunRBSTArrayTest();
+	RunPersistentRBSTArrayTest();
 	//RunLazyBinaryTreeArrayTest();
-	RunPersistentLazyRBSTArrayTest();
+	//RunPersistentLazyRBSTArrayTest();
 }
 
 } // namespace Test;

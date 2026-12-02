@@ -5,7 +5,7 @@
 #include "stk/Math/Monoid.hpp"
 #include "BinaryTreeNodeConcept.hpp"
 
-template <typename T>
+template <typename T, bool ENABLE_PATH_COPYING = false>
 struct BinaryTreeNode {
 	using key_type = T;
 	using node_type = BinaryTreeNode;
@@ -13,6 +13,7 @@ struct BinaryTreeNode {
 	key_type key;
 	node_ptr_type left, right;
 	int64_t subtree_size;
+	static constexpr bool enable_path_copying = ENABLE_PATH_COPYING;
 	
 	constexpr BinaryTreeNode() : key(T()), left(nullptr), right(nullptr), subtree_size(0) {}
 	explicit BinaryTreeNode(const key_type& x) : key(x), left(nullptr), right(nullptr), subtree_size(1) {}
@@ -20,6 +21,13 @@ struct BinaryTreeNode {
 	
 	inline static int64_t size(node_ptr_type node) { return node ? node->subtree_size : 0; }
 	inline void update() { subtree_size = 1 + size(left) + size(right); }
+
+	inline static node_ptr_type duplicate_node(node_ptr_type node) {
+		if constexpr (enable_path_copying) 
+			return (node ? std::make_shared<node_type>(*node) : nullptr);
+		else
+			return node;
+	}
 };
 
 template <typename K, typename V>
@@ -107,9 +115,6 @@ struct LazyBinaryTreeNode {
 	
 	inline static int64_t size(node_ptr_type node) { return node ? node->subtree_size : 0; }
 };
-
-template <MapMonoid MM>
-using PersistentBinaryTreeNode = LazyBinaryTreeNode<MM, true>;
 
 static_assert(BinaryTreeNodeConcept<BinaryTreeNode<int>>);
 static_assert(LazyBinaryTreeNodeConcept<LazyBinaryTreeNode<RangeAffineRangeSum<int>, false>>);

@@ -21,6 +21,10 @@ public:
 	}
 	
 	static node_ptr_type merge(node_ptr_type l, node_ptr_type r) {
+		if constexpr (node_type::enable_path_copying) {
+			l = node_type::duplicate_node(l);
+			r = node_type::duplicate_node(r);
+		}
 		if(l == nullptr) return r;
 		if(r == nullptr) return l;
 		
@@ -39,7 +43,9 @@ public:
 	// split tree into [k elements] and [(size(tree) - k) elements]
 	static std::pair<node_ptr_type, node_ptr_type> split(node_ptr_type tree, int64_t k) {
 		if(tree == nullptr) return std::make_pair(nullptr, nullptr);
-		
+		if constexpr (node_type::enable_path_copying) {
+			tree = node_type::duplicate_node(tree);
+		}
 		if(k <= Node::size(tree->left)) {
 			// 左のノードからから k 個切り離す
 			auto p = split(tree->left, k);
@@ -182,7 +188,9 @@ public:
 #include "BinaryTreeNode.hpp"
 
 template <class T>
-using RBST = RandomizedBinarySearchTree<BinaryTreeNode<T>>;
+using RBST = RandomizedBinarySearchTree<BinaryTreeNode<T, false>>;
+template <class T>
+using PersistentRBST = RandomizedBinarySearchTree<BinaryTreeNode<T, true>>;
 template <class K, class V>
 using MapRBST = RandomizedBinarySearchTree<BinaryTreeMapNode<K, V>>;
 template <MapMonoid MM>

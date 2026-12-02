@@ -3,7 +3,7 @@
 #include <cassert>
 #include "BinaryTreeConcept.hpp"
 
-template <LazyBinaryTreeConcept Tree>
+template <PersistentLazyBinaryTreeConcept Tree>
 class PersistentLazyBinaryTreeArray {
 private:
 	using tree_type = Tree;

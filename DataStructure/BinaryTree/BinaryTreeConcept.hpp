@@ -35,4 +35,17 @@ template <class Tree>
 concept LazyBinaryTreeConcept = BinaryTreeConcept<Tree> && requires {
 	typename Tree::lazy_type;
 	requires LazyBinaryTreeNodeConcept<typename Tree::node_type>;
-};;
+};
+
+template <class Tree>
+concept PersistentBinaryTreeConcept =
+	BinaryTreeConcept<Tree> &&
+	PersistentBinaryTreeNodeConcept<typename Tree::node_type> &&
+	Tree::node_type::enable_path_copying;
+
+
+template <class Tree>
+concept PersistentLazyBinaryTreeConcept = 
+	LazyBinaryTreeConcept<Tree> && 
+	PersistentLazyBinaryTreeNodeConcept<typename Tree::node_type> &&
+	PersistentBinaryTreeConcept<Tree>;
