@@ -21,7 +21,7 @@ public:
 
 	using Base::size;
 
-	void reverse(int64_t l, int64_t r) requires Commutative<typename node_type::key_monoid> {
+	void reverse(int64_t l, int64_t r) {
 		if(l == r) return;
 		assert(l < r && 0 <= l && l < size() && 0 < r && r <= size());
 		node_ptr_type nl, nm, nr;
@@ -44,10 +44,11 @@ public:
 	key_type prod(int64_t l, int64_t r) {
 		if(l >= r) return node_type::key_monoid::e();
 		assert(0 <= l && l < size() && 0 < r && r <= size());
-		auto [nl, nm] = tree_type::split(root, l);
-		auto [nt, nr] = tree_type::split(nm, r-l);
-		auto res = nt->prod;
-		root = tree_type::merge(tree_type::merge(nl, nt), nr);
+		node_ptr_type nl, nm, nr;
+		std::tie(nl, nm) = tree_type::split(root, l);
+		std::tie(nm, nr) = tree_type::split(nm, r-l);
+		auto res = nm->prod_l;
+		root = tree_type::merge(tree_type::merge(nl, nm), nr);
 		return res;
 	}
 };

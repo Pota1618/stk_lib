@@ -35,7 +35,8 @@ requires (
 ) {
 	requires std::same_as<decltype(node.rev), bool>;
 	requires std::same_as<decltype(node.key), decltype(key_type)>;
-	requires std::same_as<decltype(node.prod), decltype(key_type)>;
+	requires std::same_as<decltype(node.prod_l), decltype(key_type)>;
+	requires std::same_as<decltype(node.prod_r), decltype(key_type)>;
 	requires std::same_as<decltype(node.lazy), decltype(lazy_type)>;
 	
 	{ node.propagate() } -> std::same_as<void>;

@@ -61,21 +61,22 @@ struct BinaryTreeNode<MM, ENABLE_PATH_COPYING> {
 	using lazy_monoid = MM::lazy_monoid;
 	using key_type = MM::data_monoid::value_type;
 	using lazy_type = MM::lazy_monoid::value_type;
+	static constexpr bool is_key_monoid_commutative = Commutative<key_monoid>;
 	static constexpr bool enable_path_copying = ENABLE_PATH_COPYING;
 	
 	node_ptr_type left, right;
 	int64_t subtree_size;
 	bool rev;
 	
-	key_type key, prod;
+	key_type key, prod_l, prod_r;
 	lazy_type lazy;
 	
 	BinaryTreeNode() : 
 		left(nullptr), right(nullptr), subtree_size(1), rev(false),
-		key(key_monoid::e()), prod(key_monoid::e()), lazy(lazy_monoid::e()) {}
+		key(key_monoid::e()), prod_l(key_monoid::e()), prod_r(key_monoid::e()), lazy(lazy_monoid::e()) {}
 	explicit BinaryTreeNode(const key_type& x) : 
 		left(nullptr), right(nullptr), subtree_size(1), rev(false),
-		key(x), prod(x), lazy(lazy_monoid::e()) {}
+		key(x), prod_l(x), prod_r(x), lazy(lazy_monoid::e()) {}
 		
 	void propagate() {
 		if constexpr (enable_path_copying) {
@@ -91,20 +92,34 @@ struct BinaryTreeNode<MM, ENABLE_PATH_COPYING> {
 	
 	void map(const lazy_type& f, bool flip) {
 		key = MM::mapping(f, key);
-		prod = MM::mapping(MM::power(f, subtree_size), prod);
-		if(flip) swap(left, right);
+		prod_l = MM::mapping(MM::power(f, subtree_size), prod_l);
+		if constexpr (!is_key_monoid_commutative)
+			prod_r = MM::mapping(MM::power(f, subtree_size), prod_r);
+		if(flip) {
+			std::swap(left, right);
+			if constexpr (!is_key_monoid_commutative) std::swap(prod_l, prod_r);
+		}
 		lazy = MM::lazy_monoid::op(f, lazy);
 		rev = flip != rev;
 	}
 	
 	void update() {
 		subtree_size = size(left) + 1 + size(right);
-		prod = key_monoid::op(
-			(right ? right->prod : MM::data_monoid::e()), key_monoid::op(
+		prod_l = key_monoid::op(
+				(right ? right->prod_l : MM::data_monoid::e()), key_monoid::op(
 				key,
-				(left ? left->prod : MM::data_monoid::e())
+				(left ? left->prod_l : MM::data_monoid::e())
 			)
 		);
+		
+		if constexpr (!is_key_monoid_commutative) {
+		prod_r = key_monoid::op(
+				(left ? left->prod_r : MM::data_monoid::e()), key_monoid::op(
+				key,
+				(right ? right->prod_r : MM::data_monoid::e())
+			)
+		);
+		}
 	}
 	
 	inline static node_ptr_type duplicate_node(node_ptr_type node) {

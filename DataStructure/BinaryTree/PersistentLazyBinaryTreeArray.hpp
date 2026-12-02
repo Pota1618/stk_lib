@@ -29,6 +29,9 @@ public:
 
 	PersistentLazyBinaryTreeArray() : root(nullptr) {}
 	explicit PersistentLazyBinaryTreeArray(node_ptr_type new_root) : root(new_root) {}
+	explicit PersistentLazyBinaryTreeArray(const vector<key_type>& vec) : root(nullptr) {
+		root = LazyBinaryTreeArray<Tree>(vec).get_root();
+	}
 	
 	int64_t size() const { return node_type::size(root); }
 	Iterator begin() const { return Iterator(0, this); }

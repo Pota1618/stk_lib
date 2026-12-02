@@ -56,11 +56,6 @@ void RBSTArrayTest(const int N, const uint64_t seed) {
 	printf("End : RBSTArrayTest\n");
 }
 
-void RunRBSTArrayTest() {
-	RBSTArrayTest(0, 0);
-	RBSTArrayTest(1000, 1);
-}
-
 #include "stk/DataStructure/BinaryTree/PersistentBinaryTreeArray.hpp"
 void PersistentRBSTArrayTest(const int N, const uint64_t seed) {
 	printf("Begin : PersistentRBSTArrayTest\n");
@@ -117,15 +112,10 @@ void PersistentRBSTArrayTest(const int N, const uint64_t seed) {
 	for(int i = 0; i < (int)B.size(); ++i) {
 		assert((int64_t)B[i].size() == A[i].size());
 		vector<u64> a;
-		copy(A[i].begin(), A[i].end(), back_inserter(a));
+		for(auto x : A[i]) a.emplace_back(x);
 		assert(a == B[i]);
 	}
 	printf("End : PersistentRBSTArrayTest\n");
-}
-
-void RunPersistentRBSTArrayTest() {
-	PersistentRBSTArrayTest(0, 8);
-	PersistentRBSTArrayTest(200, 9);
 }
 
 #include "stk/DataStructure/BinaryTree/LazyBinaryTreeArray.hpp"
@@ -193,82 +183,71 @@ void LazyBinaryTreeArrayTest(int N, uint64_t seed) {
 	printf("End : LazyBinaryTreeArrayTest\n");
 }
 
-// void ReversibleLazyBinaryTreeArrayTest(int N, uint64_t seed) {
-// 	printf("Begin : LazyBinaryTreeArrayTest\n");
-// 	printf("seed = %llu, N = %d\n", seed, N);
+void ReversibleLazyBinaryTreeArrayTest(int N, uint64_t seed) {
+	printf("Begin : ReversibleLazyBinaryTreeArrayTest\n");
+	printf("seed = %llu, N = %d\n", seed, N);
 	
-// 	RandomNumberGenerator rng(seed);
-// 	using mint = ModInt998244353;
-// 	using MM = RangeSetRangeComposite<mint>;
+	RandomNumberGenerator rng(seed);
+	using mint = ModInt998244353;
+	using MM = RangeSetRangeComposite<mint>;
 	
-// 	LazyBinaryTreeArray<LazyRBST<MM>> A;
-// 	vector<MM::data_monoid::value_type> B;
+	LazyBinaryTreeArray<LazyRBST<MM>> A;
+	vector<MM::data_monoid::value_type> B;
 	
-// 	for(int i = 0; i < N; ++i) {
-// 		auto x = rng.u64_less_than(mint::mod());
-// 		auto y = rng.u64_less_than(mint::mod());
-// 		A.insert(i, {x, y});
-// 		B.emplace_back(x, y);
-// 	}
+	for(int i = 0; i < N; ++i) {
+		auto x = rng.u64_less_than(mint::mod());
+		auto y = rng.u64_less_than(mint::mod());
+		A.insert(i, {x, y});
+		B.emplace_back(x, y);
+	}
 	
-// 	for(int qi = 0; qi < 1000; ++qi) {
-// 		auto q = rng.u64_less_than(6);
-// 		if(q == 0) { // get
-// 			if(B.size() == 0) continue;
-// 			auto k = rng.u64_less_than(B.size());
-// 			assert(A.get(k) == B.at(k));
-// 		}
-// 		else if(q == 1) { // reverse
-// 			auto [l, r] = rng.u64_range(B.size());
-// 			A.reverse(l, r);
-// 			reverse(B.begin() + l, B.begin() + r);
-// 		}
-// 		else if(q == 2) { // apply
-// 			auto [l, r] = rng.u64_range(B.size());
-// 			auto a = rng.u64_less_than(mint::mod());
-// 			auto b = rng.u64_less_than(mint::mod());
-// 			A.apply(l, r, {a, b});
-// 			for(auto i = l; i < r; ++i) B[i] = {a, b};
-// 		}
-// 		else if(q == 3) { // prod
-// 			auto [l, r] = rng.u64_range(B.size());
-// 			auto res_a = A.prod(l, r);
-// 			auto res_b = MM::data_monoid::e();
-// 			for(auto i = l; i < r; ++i) res_b = MM::data_monoid::op(B[i], res_b);
-// 			assert(res_a == res_b);
-// 		}
-// 		else if(q == 4) { // insert
-// 			auto k = rng.u64_less_than(B.size() + 1);
-// 			mint v(rng());
-// 			mint w(rng());
-// 			A.insert(k, {v, w});
-// 			B.insert(B.begin() + k, {v, w});
-// 		}
-// 		else if(q == 5) { //erase
-// 			if(B.size() == 0) continue;
-// 			auto k = rng.u64_less_than(B.size());
-// 			A.erase(k);
-// 			B.erase(B.begin() + k);
-// 		}
-// 		// check
-// 		assert(A.size() == (int64_t)B.size());
-// 		for(int i = 0; i < A.size(); ++i) {
-// 			assert(A.get(i) == B.at(i));
-// 		}
-// 	}
-// 	printf("End : LazyBinaryTreeArrayTest\n");
-// }
-
-
-void RunLazyBinaryTreeArrayTest() {
-	LazyBinaryTreeArrayTest(0, 4);
-	LazyBinaryTreeArrayTest(1000, 5);
+	for(int qi = 0; qi < 1000; ++qi) {
+		auto q = rng.u64_less_than(6);
+		if(q == 0) { // get
+			if(B.size() == 0) continue;
+			auto k = rng.u64_less_than(B.size());
+			assert(A.get(k) == B.at(k));
+		}
+		else if(q == 1) { // reverse
+			auto [l, r] = rng.u64_range(B.size());
+			A.reverse(l, r);
+			reverse(B.begin() + l, B.begin() + r);
+		}
+		else if(q == 2) { // apply
+			auto [l, r] = rng.u64_range(B.size());
+			auto a = rng.u64_less_than(mint::mod());
+			auto b = rng.u64_less_than(mint::mod());
+			A.apply(l, r, {a, b});
+			for(auto i = l; i < r; ++i) B[i] = {a, b};
+		}
+		else if(q == 3) { // prod
+			auto [l, r] = rng.u64_range(B.size());
+			auto res_a = A.prod(l, r);
+			auto res_b = MM::data_monoid::e();
+			for(auto i = l; i < r; ++i) res_b = MM::data_monoid::op(B[i], res_b);
+			assert(res_a == res_b);
+		}
+		else if(q == 4) { // insert
+			auto k = rng.u64_less_than(B.size() + 1);
+			mint v(rng());
+			mint w(rng());
+			A.insert(k, {v, w});
+			B.insert(B.begin() + k, {v, w});
+		}
+		else if(q == 5) { //erase
+			if(B.size() == 0) continue;
+			auto k = rng.u64_less_than(B.size());
+			A.erase(k);
+			B.erase(B.begin() + k);
+		}
+		// check
+		assert(A.size() == (int64_t)B.size());
+		for(int i = 0; i < A.size(); ++i) {
+			assert(A.get(i) == B.at(i));
+		}
+	}
+	printf("End : ReversibleLazyBinaryTreeArrayTest\n");
 }
-
-// void RunReversibleLazyBinaryTreeArrayTest() {
-// 	ReversibleLazyBinaryTreeArrayTest(0, 4);
-// 	ReversibleLazyBinaryTreeArrayTest(1000, 5);
-// }
 
 #include "stk/DataStructure/BinaryTree/PersistentLazyBinaryTreeArray.hpp"
 void PersistentLazyRBSTArrayTest(int N, uint64_t seed) {
@@ -473,17 +452,134 @@ void PersistentLazyRBSTArrayTest(int N, uint64_t seed) {
 	printf("End : PersistentLazyRBSTArrayTest\n");
 }
 
+void PersistentReversibleLazyRBSTArrayTest(int N, uint64_t seed) {
+	printf("Begin : PersistentReversibleLazyBinaryTreeArrayTest\n");
+	printf("seed = %llu, N = %d\n", seed, N);
+	
+	RandomNumberGenerator rng(seed);
+	using mint = ModInt998244353;
+	using MM = RangeSetRangeComposite<mint>;
+	using RBSTArray = PersistentLazyBinaryTreeArray<PersistentLazyRBST<MM>>;
+	vector<RBSTArray> A;
+	vector<vector<MM::data_monoid::value_type>> B(1);
+	
+	for(int i = 0; i < N; ++i) {
+		auto x = rng.u64_less_than(mint::mod());
+		auto y = rng.u64_less_than(mint::mod());
+		B[0].emplace_back(x, y);
+	}
+	A.emplace_back(B[0]);
+	
+	const auto Check = [&](int idx) {
+		assert(A[idx].size() == (int64_t)B[idx].size());
+		vector<MM::data_monoid::value_type> C;
+		for(auto x : A[idx]) C.emplace_back(x);
+		assert(C == B[idx]);
+	};
+	
+	for(int qi = 0; qi < 1000; ++qi) {
+		auto q = rng.u64_less_than(6);
+		auto k = rng.u64_less_than(B.size());
+		const auto& arr = A[k];
+		vector<MM::data_monoid::value_type> brr = B.at(k);
+		if(q == 0) { // get
+			if(brr.size() == 0) continue;
+			auto i = rng.u64_less_than(brr.size());
+			auto res_a = arr.get(i);
+			auto res_b = brr.at(i);
+			assert(res_a == res_b);
+		}
+		else if(q == 1) { // reverse
+			auto [l, r] = rng.u64_range(brr.size());
+			A.emplace_back(arr.reverse(l, r));
+			reverse(brr.begin() + l, brr.begin() + r);
+			B.emplace_back(brr);
+		}
+		else if(q == 2) { // apply
+			auto [l, r] = rng.u64_range(brr.size());
+			auto a = rng.u64_less_than(mint::mod());
+			auto b = rng.u64_less_than(mint::mod());
+			A.emplace_back(arr.apply(l, r, {a, b}));
+			for(auto i = l; i < r; ++i) brr[i] = {a, b};
+			B.emplace_back(brr);
+		}
+		else if(q == 3) { // prod
+			auto [l, r] = rng.u64_range(brr.size());
+			auto res_a = arr.prod(l, r);
+			auto res_b = MM::data_monoid::e();
+			for(auto i = l; i < r; ++i) res_b = MM::data_monoid::op(brr[i], res_b);
+			assert(res_a == res_b);
+		}
+		else if(q == 4) { // insert
+			auto i = rng.u64_less_than(brr.size() + 1);
+			mint v(rng());
+			mint w(rng());
+			A.emplace_back(arr.insert(i, {v, w}));
+			brr.insert(brr.begin() + i, {v, w});
+			B.emplace_back(brr);
+		}
+		else if(q == 5) { //erase
+			if(brr.size() == 0) continue;
+			auto i = rng.u64_less_than(brr.size());
+			A.emplace_back(arr.erase(i));
+			brr.erase(brr.begin() + i);
+			B.emplace_back(brr);
+		}
+		
+		Check(k);
+		Check((int64_t)B.size() - 1);
+	}
+	printf("Pass all queries\n");
+	for(int i = 0; i < (int)B.size(); ++i) {
+		Check(i);
+	}
+	
+	printf("End : PersistentReversibleLazyBinaryTreeArrayTest\n");
+}
+
+void RunRBSTArrayTest() {
+	RBSTArrayTest(0, 0);
+	RBSTArrayTest(1000, 1);
+	RBSTArrayTest(1000, 2);
+}
+
+void RunPersistentRBSTArrayTest() {
+	PersistentRBSTArrayTest(0, 10);
+	PersistentRBSTArrayTest(200, 11);
+	PersistentRBSTArrayTest(800, 12);
+}
+
+void RunLazyBinaryTreeArrayTest() {
+	LazyBinaryTreeArrayTest(0, 20);
+	LazyBinaryTreeArrayTest(500, 21);
+	LazyBinaryTreeArrayTest(1000, 22);
+}
+
+void RunReversibleLazyBinaryTreeArrayTest() {
+	ReversibleLazyBinaryTreeArrayTest(0, 30);
+	ReversibleLazyBinaryTreeArrayTest(500, 31);
+	ReversibleLazyBinaryTreeArrayTest(1000, 32);
+}
+
 void RunPersistentLazyRBSTArrayTest() {
-	PersistentLazyRBSTArrayTest(0, 0);
-	PersistentLazyRBSTArrayTest(100, 1);
-	PersistentLazyRBSTArrayTest(200, 5);
+	PersistentLazyRBSTArrayTest(0, 40);
+	PersistentLazyRBSTArrayTest(100, 42);
+	PersistentLazyRBSTArrayTest(200, 43);
+}
+
+void RunPersistentReversibleLazyRBSTArrayTest() {
+	PersistentReversibleLazyRBSTArrayTest(0, 50);
+	PersistentReversibleLazyRBSTArrayTest(100, 52);
+	PersistentReversibleLazyRBSTArrayTest(200, 53);
 }
 
 void RunAllTests() {
 	RunRBSTArrayTest();
+	RunReversibleLazyBinaryTreeArrayTest();
 	RunPersistentRBSTArrayTest();
 	RunLazyBinaryTreeArrayTest();
 	RunPersistentLazyRBSTArrayTest();
+	RunPersistentReversibleLazyRBSTArrayTest();
 }
 
 } // namespace Test;
