@@ -1,7 +1,6 @@
 #pragma once
 
 #include <cassert>
-#include "BinaryTreeConcept.hpp"
 #include "BinaryTreeArray.hpp"
 
 template <LazyBinaryTreeConcept Tree>

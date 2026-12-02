@@ -119,10 +119,35 @@ template <typename T>
 struct RangeAffineRangeSum {
 	using data_monoid = AddMonoid<T>;
 	using lazy_monoid = AffineMonoid<T>;
-	static data_monoid::value_type mapping(lazy_monoid::value_type f, data_monoid::value_type x) {
+	static data_monoid::value_type mapping(const lazy_monoid::value_type& f, const data_monoid::value_type& x) {
 		return (f.first * x + f.second);
 	}
-	static lazy_monoid::value_type power(lazy_monoid::value_type f, int p) {
+	static lazy_monoid::value_type power(const lazy_monoid::value_type& f, int p) {
 		return std::make_pair(f.first, (f.second * p));
+	}
+};
+
+template <typename T>
+struct RangeSetRangeComposite {
+	struct SetMonoid {
+		using value_type = std::pair<T, T>;
+		static value_type e() { return std::make_pair(T(0), T(0)); }
+		static value_type op(const value_type& a, const value_type& b) { return (a == e() ? b : a); }
+	};
+	
+	using data_monoid = AffineMonoid<T>;
+	using lazy_monoid = SetMonoid;
+	static data_monoid::value_type mapping(const lazy_monoid::value_type& f, const data_monoid::value_type& x) {
+		return f == lazy_monoid::e() ? x : f;
+	}
+	static lazy_monoid::value_type power(lazy_monoid::value_type f, int p) {
+		if (f == lazy_monoid::e()) return f;
+		typename lazy_monoid::value_type res(1, 0);
+		while (p) {
+			if (p & 1) res = lazy_monoid::op(res, f);
+			f = lazy_monoid::op(f, f);
+			p >>= 1;
+		}
+		return res;
 	}
 };

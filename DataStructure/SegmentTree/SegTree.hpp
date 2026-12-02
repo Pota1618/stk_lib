@@ -41,7 +41,7 @@ public:
 			idx >>= 1;
 		}
 	}
-	void apply(int i, T x) { set(i, T::op(x, data[i + data_size])); }
+	void apply(int i, T x) { set(i, M::op(x, data[i + data_size])); }
 
 	const T& operator[](int i) const { return data[i + data_size]; }
 	T get(int i) const { return data[i + data_size]; }

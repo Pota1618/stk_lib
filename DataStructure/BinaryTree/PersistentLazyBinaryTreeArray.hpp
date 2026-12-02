@@ -2,6 +2,7 @@
 
 #include <cassert>
 #include "BinaryTreeConcept.hpp"
+#include "LazyBinaryTreeArray.hpp"
 
 template <PersistentLazyBinaryTreeConcept Tree>
 class PersistentLazyBinaryTreeArray {

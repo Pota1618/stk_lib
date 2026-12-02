@@ -188,12 +188,12 @@ public:
 #include "BinaryTreeNode.hpp"
 
 template <class T>
-using RBST = RandomizedBinarySearchTree<BinaryTreeNode<T, false>>;
+using RBST = RandomizedBinarySearchTree<BinaryTreeNode<T>>;
 template <class T>
-using PersistentRBST = RandomizedBinarySearchTree<BinaryTreeNode<T, true>>;
+using PersistentRBST = RandomizedBinarySearchTree<PersistentBinaryTreeNode<T>>;
 template <class K, class V>
 using MapRBST = RandomizedBinarySearchTree<BinaryTreeMapNode<K, V>>;
 template <MapMonoid MM>
-using LazyRBST = LazyRandomizedBinarySearchTree<LazyBinaryTreeNode<MM, false>>;
+using LazyRBST = LazyRandomizedBinarySearchTree<LazyBinaryTreeNode<MM>>;
 template <MapMonoid MM>
-using PersistentLazyRBST = LazyRandomizedBinarySearchTree<LazyBinaryTreeNode<MM, true>>;
+using PersistentLazyRBST = LazyRandomizedBinarySearchTree<PersistentLazyBinaryTreeNode<MM>>;

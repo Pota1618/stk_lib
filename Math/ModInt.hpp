@@ -13,8 +13,8 @@ private:
 	i64 value;
 	static constexpr bool is_prime = K_IsPrime32<MOD>;
 public:
-	ModInt() : value(0) {}
-	template <std::integral T> ModInt(T x) : value((x % MOD + MOD) % MOD) {}
+	constexpr ModInt() : value(0) {}
+	template <std::integral T> constexpr ModInt(T x) : value((x % MOD + MOD) % MOD) {}
 	
 	ModInt(const ModInt& other) : value(other.value) {}
 	ModInt& operator=(const ModInt& other) { value = other.value; return *this; }
@@ -25,6 +25,7 @@ public:
 	friend ModInt operator-(const ModInt& lhs, const ModInt& rhs) { return ModInt(lhs) -= rhs; }
 	friend ModInt operator*(const ModInt& lhs, const ModInt& rhs) { return ModInt(lhs) *= rhs; }
 	friend ModInt operator/(const ModInt& lhs, const ModInt& rhs) { return ModInt(lhs) /= rhs; }
+	friend bool operator==(const ModInt& lhs, const ModInt& rhs) { return lhs.val() == rhs.val(); }
 	
 	ModInt& operator+=(const ModInt& other) { value = (value + other.value) % MOD; return *this; }
 	ModInt& operator-=(const ModInt& other) { value = (value - other.value + MOD) % MOD; return *this; }
