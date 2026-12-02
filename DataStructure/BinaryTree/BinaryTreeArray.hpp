@@ -27,6 +27,9 @@ public:
     
     BinaryTreeArray() : root(nullptr) {}
     explicit BinaryTreeArray(node_ptr_type root) : root(root) {}
+    explicit BinaryTreeArray(const std::vector<key_type>& vec) : root(nullptr) {
+        root = build(vec, 0, (int64_t)vec.size());
+    }
     
     node_ptr_type get_root() const { return root; }
     void set_root(node_ptr_type new_root) { root = new_root; }
@@ -55,5 +58,15 @@ public:
         std::tie(l, m) = tree_type::split(root, idx);
         std::tie(m, r) = tree_type::split(m, 1);
         root = tree_type::merge(l, r);
+    }
+private:
+    node_ptr_type build(const std::vector<key_type>& vec, int64_t l, int64_t r) {
+        if(l >= r) return nullptr;
+        int64_t mid = l + (r - l) / 2;
+        node_ptr_type new_root = std::make_shared<node_type>(vec[mid]);
+        new_root->left = build(vec, l, mid);
+        new_root->right = build(vec, mid + 1, r);
+        new_root->update();
+        return new_root;
     }
 };
