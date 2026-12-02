@@ -2,7 +2,7 @@
 
 #include <cassert>
 
-#include "BinaryTreeConcept.hpp"
+#include "BinaryTreeConcepts.hpp"
 
 template <BinaryTreeConcept Tree>
 class BinaryTreeArray {

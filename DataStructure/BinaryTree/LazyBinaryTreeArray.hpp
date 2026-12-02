@@ -2,7 +2,7 @@
 
 #include <cassert>
 #include "BinaryTreeArray.hpp"
-#include "stk/Math/Monoid.hpp"
+#include "stk/Math/AlgebraicStructureConcepts.hpp"
 
 template <LazyBinaryTreeConcept Tree>
 class LazyBinaryTreeArray : public BinaryTreeArray<Tree> {

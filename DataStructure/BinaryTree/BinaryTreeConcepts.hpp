@@ -4,7 +4,7 @@
 #include <cstdint>
 #include <utility>
 
-#include "BinaryTreeNodeConcept.hpp"
+#include "BinaryTreeNodeConcepts.hpp"
 
 template <class Tree> 
 concept BinaryTreeConcept = requires (
@@ -39,14 +39,12 @@ BinaryTreeConcept<Tree> && requires {
 };
 
 template <class Tree>
-concept PersistentBinaryTreeConcept = 
-BinaryTreeConcept<Tree> && requires {
+concept PersistentBinaryTreeConcept = BinaryTreeConcept<Tree> && requires {
 	requires PersistentBinaryTreeNodeConcept<typename Tree::node_type>;
 	requires Tree::node_type::enable_path_copying;
 };
 
 template <class Tree>
-concept PersistentLazyBinaryTreeConcept = 
-PersistentBinaryTreeConcept<Tree> && LazyBinaryTreeConcept<Tree> && requires {
+concept PersistentLazyBinaryTreeConcept = PersistentBinaryTreeConcept<Tree> && LazyBinaryTreeConcept<Tree> && requires {
 	requires PersistentLazyBinaryTreeNodeConcept<typename Tree::node_type>;
 };

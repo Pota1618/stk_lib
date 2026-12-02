@@ -2,8 +2,8 @@
 
 #include <memory>
 
-#include "stk/Math/Monoid.hpp"
-#include "BinaryTreeNodeConcept.hpp"
+#include "stk/Math/AlgebraicStructureConcepts.hpp"
+#include "BinaryTreeNodeConcepts.hpp"
 
 // standard BST node
 template <typename T, bool ENABLE_PATH_COPYING = false>

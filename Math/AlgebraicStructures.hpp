@@ -1,38 +1,12 @@
 #pragma once
 
-#include <concepts>
 #include <utility>
 #include <cmath>
 #include <string>
 #include <cstdint>
 #include <numeric>
 
-constexpr int64_t INF = 1ll << 60;
-
-template <class M>
-concept Monoid = requires { 
-	typename M::value_type;
-    { M::e() } -> std::same_as<typename M::value_type>;
-    { M::op(std::declval<typename M::value_type>(), std::declval<typename M::value_type>()) } 
-		-> std::same_as<typename M::value_type>;
-};
-
-template <class M>
-concept Commutative = requires {
-	{ M::commutative } -> std::convertible_to<bool>;
-} && M::commutative;
-
-template <class M>
-concept CommutativeMonoid = Commutative<M> && Monoid<M>;
-
-template <class M>
-concept Group = Monoid<M> && requires {
-	{ M::inv(std::declval<typename M::value_type>()) }
-		-> std::same_as<typename M::value_type>;
-};
-
-template <class M>
-concept CommutativeGroup = Commutative<M> && Group<M>;
+#include "AlgebraicStructureConcepts.hpp"
 
 template <typename T = int64_t>
 struct AddMonoid {
@@ -59,7 +33,7 @@ template <typename T = int64_t>
 struct Min {
 	using value_type = T;
 	// static constexpr bool commutative = true;
-	static T e() { return INF; }
+	static T e() { return std::numeric_limits<T>::max(); }
 	static T op(T a, T b) { return std::min(a, b); }
 };
 
@@ -67,7 +41,7 @@ template <typename T = int64_t>
 struct MaxMonoid {
 	using value_type = T;
 	// static constexpr bool commutative = true;
-	static T e() { return -INF; }
+	static T e() { return std::numeric_limits<T>::min(); }
 	static T op(T a, T b) { return std::max(a, b); }
 };
 
@@ -105,14 +79,6 @@ struct ProductMonoid {
 			M2::op(b.second, a.second)
 		);
 	}
-};
-
-template <class MM>
-concept MapMonoid = Monoid<typename MM::data_monoid> && Monoid<typename MM::lazy_monoid> && 
-requires(typename MM::data_monoid::value_type x, typename MM::lazy_monoid::value_type f) {
-	// The mapping function defines how the LazyMonoid acts on the DataMonoid
-	{ MM::mapping(f, x) } -> std::same_as<decltype(x)>;
-    { MM::power(f, std::declval<int>()) } -> std::same_as<decltype(f)>;
 };
 
 template <typename T>

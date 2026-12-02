@@ -1,6 +1,6 @@
 #pragma once
 
-#include "BinaryTreeConcept.hpp"
+#include "BinaryTreeConcepts.hpp"
 #include "BinaryTreeArray.hpp"
 
 template <PersistentBinaryTreeConcept Tree>

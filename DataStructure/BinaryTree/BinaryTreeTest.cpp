@@ -1,6 +1,7 @@
 #include "stk/Test/RandomGenerator.hpp"
 #include "stk/DataStructure/BinaryTree/RBST.hpp"
 #include "stk/Math/ModInt.hpp"
+#include "stk/Math/AlgebraicStructures.hpp"
 
 #include <iostream>
 #include <vector>
@@ -116,7 +117,7 @@ void PersistentRBSTArrayTest(const int N, const uint64_t seed) {
 	for(int i = 0; i < (int)B.size(); ++i) {
 		assert((int64_t)B[i].size() == A[i].size());
 		vector<u64> a;
-		for(u64 x : A[i]) a.emplace_back(x);
+		copy(A[i].begin(), A[i].end(), back_inserter(a));
 		assert(a == B[i]);
 	}
 	printf("End : PersistentRBSTArrayTest\n");

@@ -4,7 +4,7 @@
 #include <memory>
 #include <cstdint>
 
-#include "BinaryTreeNodeConcept.hpp"
+#include "BinaryTreeNodeConcepts.hpp"
 
 template <BinaryTreeNodeConcept Node>
 class RandomizedBinarySearchTree {
@@ -184,8 +184,8 @@ public:
 	}
 };
 
-#include "stk/Math/Monoid.hpp"
 #include "BinaryTreeNode.hpp"
+#include "stk/Math/AlgebraicStructureConcepts.hpp"
 
 template <class T>
 using RBST = RandomizedBinarySearchTree<BinaryTreeNode<T>>;
