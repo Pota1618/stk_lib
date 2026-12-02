@@ -132,20 +132,20 @@ struct RangeSetRangeComposite {
 	struct SetMonoid {
 		using value_type = std::pair<T, T>;
 		static value_type e() { return std::make_pair(T(0), T(0)); }
-		static value_type op(const value_type& a, const value_type& b) { return (a == e() ? b : a); }
+		static value_type op(const value_type& a, const value_type& b) { return (a.first == 0 ? b : a); }
 	};
 	
 	using data_monoid = AffineMonoid<T>;
 	using lazy_monoid = SetMonoid;
 	static data_monoid::value_type mapping(const lazy_monoid::value_type& f, const data_monoid::value_type& x) {
-		return f == lazy_monoid::e() ? x : f;
+		return f.first == 0 ? x : f;
 	}
 	static lazy_monoid::value_type power(lazy_monoid::value_type f, int p) {
 		if (f == lazy_monoid::e()) return f;
-		typename lazy_monoid::value_type res(1, 0);
+		typename lazy_monoid::value_type res = data_monoid::e();
 		while (p) {
-			if (p & 1) res = lazy_monoid::op(res, f);
-			f = lazy_monoid::op(f, f);
+			if (p & 1) res = data_monoid::op(res, f);
+			f = data_monoid::op(f, f);
 			p >>= 1;
 		}
 		return res;

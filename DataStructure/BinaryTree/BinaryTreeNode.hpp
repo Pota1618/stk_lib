@@ -54,7 +54,7 @@ struct BinaryTreeMapNode {
 // Enable path copying for full persistency
 template <MapMonoid MM, bool ENABLE_PATH_COPYING>
 struct BinaryTreeNode<MM, ENABLE_PATH_COPYING> {
-	static_assert(Commutative<typename MM::data_monoid>);
+	//static_assert(Commutative<typename MM::data_monoid>);
 	using node_type = BinaryTreeNode;
 	using node_ptr_type = std::shared_ptr<node_type>;
 	using key_monoid = MM::data_monoid;
@@ -100,9 +100,9 @@ struct BinaryTreeNode<MM, ENABLE_PATH_COPYING> {
 	void update() {
 		subtree_size = size(left) + 1 + size(right);
 		prod = key_monoid::op(
-			(left ? left->prod : MM::data_monoid::e()), key_monoid::op(
+			(right ? right->prod : MM::data_monoid::e()), key_monoid::op(
 				key,
-				(right ? right->prod : MM::data_monoid::e())
+				(left ? left->prod : MM::data_monoid::e())
 			)
 		);
 	}

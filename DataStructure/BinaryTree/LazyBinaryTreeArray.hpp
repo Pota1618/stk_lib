@@ -2,6 +2,7 @@
 
 #include <cassert>
 #include "BinaryTreeArray.hpp"
+#include "stk/Math/Monoid.hpp"
 
 template <LazyBinaryTreeConcept Tree>
 class LazyBinaryTreeArray : public BinaryTreeArray<Tree> {
@@ -15,11 +16,12 @@ protected:
 	using Base::root;
 public:
 	LazyBinaryTreeArray() : Base() {}
-	LazyBinaryTreeArray(node_ptr_type root) : Base(root) {}
+	explicit LazyBinaryTreeArray(node_ptr_type root) : Base(root) {}
+	explicit LazyBinaryTreeArray(const std::vector<key_type>& vec) : Base(vec) {}
 
 	using Base::size;
 
-	void reverse(int64_t l, int64_t r) {
+	void reverse(int64_t l, int64_t r) requires Commutative<typename node_type::key_monoid> {
 		if(l == r) return;
 		assert(l < r && 0 <= l && l < size() && 0 < r && r <= size());
 		node_ptr_type nl, nm, nr;
