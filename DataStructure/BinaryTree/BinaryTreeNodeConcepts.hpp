@@ -23,20 +23,26 @@ concept BinaryTreeNodeConcept = requires (
 };
 
 template <class Node>
-concept LazyBinaryTreeNodeConcept = 
-BinaryTreeNodeConcept<Node> &&
+concept FoldableBinaryTreeNodeConcept = BinaryTreeNodeConcept<Node> && 
 requires (
 	Node::node_type node,
-	Node::node_ptr_type node_ptr,
 	typename Node::key_monoid key_monoid,
+	typename Node::key_type key_type
+) {
+	requires std::same_as<decltype(node.prod), decltype(key_type)>;
+};
+
+template <class Node>
+concept LazyBinaryTreeNodeConcept = 
+BinaryTreeNodeConcept<Node> && FoldableBinaryTreeNodeConcept<Node> &&
+requires (
+	Node::node_type node,
 	typename Node::lazy_monoid lazy_monoid,
 	typename Node::key_type key_type,
 	typename Node::lazy_type lazy_type
 ) {
 	requires std::same_as<decltype(node.rev), bool>;
-	requires std::same_as<decltype(node.key), decltype(key_type)>;
-	requires std::same_as<decltype(node.prod_l), decltype(key_type)>;
-	requires std::same_as<decltype(node.prod_r), decltype(key_type)>;
+	requires std::same_as<decltype(node.prod_rev), decltype(key_type)>;
 	requires std::same_as<decltype(node.lazy), decltype(lazy_type)>;
 	
 	{ node.propagate() } -> std::same_as<void>;

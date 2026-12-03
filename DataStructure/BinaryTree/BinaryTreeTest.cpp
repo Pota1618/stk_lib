@@ -11,6 +11,9 @@
 namespace Test {
 using namespace std;
 
+template <typename T>
+concept HasProd = requires(T t) { t.prod(declval<int64_t>(), declval<int64_t>()); };
+
 #include "stk/DataStructure/BinaryTree/BinaryTreeArray.hpp"
 void RBSTArrayTest(const int N, const uint64_t seed) {
 	printf("Begin : RBSTArrayTest\n");
@@ -19,6 +22,7 @@ void RBSTArrayTest(const int N, const uint64_t seed) {
 	RandomNumberGenerator rng(seed);
 	using u64 = unsigned long long;
 	BinaryTreeArray<RBST<u64>> A;
+	static_assert(!HasProd<BinaryTreeArray<RBST<u64>>>);
 	vector<u64> B;
 	for(int i = 0; i < N; ++i) {
 		u64 a = rng();
@@ -56,6 +60,61 @@ void RBSTArrayTest(const int N, const uint64_t seed) {
 	printf("End : RBSTArrayTest\n");
 }
 
+void FoldableRBSTArrayTest(const int N, const uint64_t seed) {
+	printf("Begin : FoldableRBSTArrayTest\n");
+	printf("seed = %llu, N = %d\n", seed, N);
+	
+	using mint = ModInt998244353;
+	using M = AffineMonoid<mint>;
+	using Array = BinaryTreeArray<FoldableRBST<M>>;
+	
+	RandomNumberGenerator rng(seed);
+	
+	vector<M::value_type> B;
+	for(int i = 0; i < N; ++i) {
+		mint a(rng());
+		mint b(rng());
+		B.emplace_back(a, b);
+	}
+	Array A(B);
+	
+	const auto Check = [&]() -> bool {
+		if(A.size() != (int64_t)B.size()) return false;
+		for(int i = 0; i < A.size(); ++i) {
+			if(A.get(i) != B[i]) return false;
+		}
+		return true;
+	};
+	
+	for(int qi = 0; qi < 1000; ++qi) {
+		int q = rng() % 3;
+		if(q == 0 && A.size() > 1) { // get
+			auto k = rng() % A.size();
+			assert(A.get(k) == B[k]);
+		}
+		else if(q == 1) { // insert
+			int k = (int)rng.u64_less_than(A.size() + 1);
+			mint v(rng());
+			mint w(rng());
+			A.insert(k, {v, w});
+			B.insert(B.begin() + k, {v, w});
+		}
+		else if(q == 2 && A.size()) { // erase
+			auto k = rng.u64_less_than(A.size());
+			A.erase(k);
+			B.erase(B.begin() + k);
+		}
+		else if(q == 3) { // prod
+			auto [l, r] = rng.u64_range(A.size());
+			auto res_b = M::e();
+			for(auto i = l; i < r; ++i) res_b = M::op(B[i], res_b);
+			assert(A.prod(l, r) == res_b);
+		}
+		assert(Check());
+	}
+	printf("End : FoldableRBSTArrayTest\n");
+}
+
 #include "stk/DataStructure/BinaryTree/PersistentBinaryTreeArray.hpp"
 void PersistentRBSTArrayTest(const int N, const uint64_t seed) {
 	printf("Begin : PersistentRBSTArrayTest\n");
@@ -64,6 +123,7 @@ void PersistentRBSTArrayTest(const int N, const uint64_t seed) {
 	RandomNumberGenerator rng(seed);
 	using u64 = uint64_t;
 	using PersistentRBSTArray = PersistentBinaryTreeArray<PersistentRBST<u64>>;
+	static_assert(!HasProd<PersistentRBSTArray>);
 	
 	vector<PersistentRBSTArray> A(1);
 	vector<vector<u64>> B(1);
@@ -543,6 +603,12 @@ void RunRBSTArrayTest() {
 	RBSTArrayTest(1000, 2);
 }
 
+void RunFoldableRBSTArrayTest() {
+	FoldableRBSTArrayTest(0, 100);
+	FoldableRBSTArrayTest(1000, 101);
+	FoldableRBSTArrayTest(1000, 102);
+}
+
 void RunPersistentRBSTArrayTest() {
 	PersistentRBSTArrayTest(0, 10);
 	PersistentRBSTArrayTest(200, 11);
@@ -575,6 +641,7 @@ void RunPersistentReversibleLazyRBSTArrayTest() {
 
 void RunAllTests() {
 	RunRBSTArrayTest();
+	RunFoldableRBSTArrayTest();
 	RunReversibleLazyBinaryTreeArrayTest();
 	RunPersistentRBSTArrayTest();
 	RunLazyBinaryTreeArrayTest();

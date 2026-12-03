@@ -6,6 +6,7 @@
 #include "BinaryTreeNodeConcepts.hpp"
 
 // standard BST node
+// Enable path copying for full persistency
 template <typename T, bool ENABLE_PATH_COPYING = false>
 struct BinaryTreeNode {
 	using key_type = T;
@@ -22,6 +23,47 @@ struct BinaryTreeNode {
 	
 	inline static int64_t size(node_ptr_type node) { return node ? node->subtree_size : 0; }
 	inline void update() { subtree_size = 1 + size(left) + size(right); }
+
+	inline static node_ptr_type duplicate_node(node_ptr_type node) {
+		if constexpr (enable_path_copying) 
+			return (node ? std::make_shared<node_type>(*node) : nullptr);
+		else
+			return node;
+	}
+};
+
+// foldable BST node
+template <Monoid M, bool ENABLE_PATH_COPYING>
+struct BinaryTreeNode<M, ENABLE_PATH_COPYING> {
+	using key_monoid = M;
+	using key_type = M::value_type;
+	using node_type = BinaryTreeNode;
+	using node_ptr_type = std::shared_ptr<node_type>;
+	key_type key;
+	key_type prod;
+	node_ptr_type left, right;
+	int64_t subtree_size;
+	static constexpr bool is_key_monoid_commutative = Commutative<key_monoid>;
+	static constexpr bool enable_path_copying = ENABLE_PATH_COPYING;
+	
+	constexpr BinaryTreeNode() : 
+		key(key_monoid::e()), prod(key_monoid::e()),
+		left(nullptr), right(nullptr), subtree_size(0) {}
+	explicit BinaryTreeNode(const key_type& x) :
+		key(x), prod(x), left(nullptr), right(nullptr), subtree_size(1) {}
+	~BinaryTreeNode() = default;
+	
+	inline static int64_t size(node_ptr_type node) { return node ? node->subtree_size : 0; }
+	inline void update() { 
+		subtree_size = 1 + size(left) + size(right);
+		
+		prod = key_monoid::op(
+				(right ? right->prod : key_monoid::e()), key_monoid::op(
+				key,
+				(left ? left->prod : key_monoid::e())
+			)
+		);
+	}
 
 	inline static node_ptr_type duplicate_node(node_ptr_type node) {
 		if constexpr (enable_path_copying) 
@@ -51,10 +93,8 @@ struct BinaryTreeMapNode {
 };
 
 // lazy bst node specialization
-// Enable path copying for full persistency
 template <MapMonoid MM, bool ENABLE_PATH_COPYING>
 struct BinaryTreeNode<MM, ENABLE_PATH_COPYING> {
-	//static_assert(Commutative<typename MM::data_monoid>);
 	using node_type = BinaryTreeNode;
 	using node_ptr_type = std::shared_ptr<node_type>;
 	using key_monoid = MM::data_monoid;
@@ -68,15 +108,15 @@ struct BinaryTreeNode<MM, ENABLE_PATH_COPYING> {
 	int64_t subtree_size;
 	bool rev;
 	
-	key_type key, prod_l, prod_r;
+	key_type key, prod, prod_rev;
 	lazy_type lazy;
 	
 	BinaryTreeNode() : 
 		left(nullptr), right(nullptr), subtree_size(1), rev(false),
-		key(key_monoid::e()), prod_l(key_monoid::e()), prod_r(key_monoid::e()), lazy(lazy_monoid::e()) {}
+		key(key_monoid::e()), prod(key_monoid::e()), prod_rev(key_monoid::e()), lazy(lazy_monoid::e()) {}
 	explicit BinaryTreeNode(const key_type& x) : 
 		left(nullptr), right(nullptr), subtree_size(1), rev(false),
-		key(x), prod_l(x), prod_r(x), lazy(lazy_monoid::e()) {}
+		key(x), prod(x), prod_rev(x), lazy(lazy_monoid::e()) {}
 		
 	void propagate() {
 		if constexpr (enable_path_copying) {
@@ -92,12 +132,12 @@ struct BinaryTreeNode<MM, ENABLE_PATH_COPYING> {
 	
 	void map(const lazy_type& f, bool flip) {
 		key = MM::mapping(f, key);
-		prod_l = MM::mapping(MM::power(f, subtree_size), prod_l);
+		prod = MM::mapping(MM::power(f, subtree_size), prod);
 		if constexpr (!is_key_monoid_commutative)
-			prod_r = MM::mapping(MM::power(f, subtree_size), prod_r);
+			prod_rev = MM::mapping(MM::power(f, subtree_size), prod_rev);
 		if(flip) {
 			std::swap(left, right);
-			if constexpr (!is_key_monoid_commutative) std::swap(prod_l, prod_r);
+			if constexpr (!is_key_monoid_commutative) std::swap(prod, prod_rev);
 		}
 		lazy = MM::lazy_monoid::op(f, lazy);
 		rev = flip != rev;
@@ -105,18 +145,19 @@ struct BinaryTreeNode<MM, ENABLE_PATH_COPYING> {
 	
 	void update() {
 		subtree_size = size(left) + 1 + size(right);
-		prod_l = key_monoid::op(
-				(right ? right->prod_l : MM::data_monoid::e()), key_monoid::op(
+		
+		prod = key_monoid::op(
+				(right ? right->prod : key_monoid::e()), key_monoid::op(
 				key,
-				(left ? left->prod_l : MM::data_monoid::e())
+				(left ? left->prod : key_monoid::e())
 			)
 		);
 		
 		if constexpr (!is_key_monoid_commutative) {
-		prod_r = key_monoid::op(
-				(left ? left->prod_r : MM::data_monoid::e()), key_monoid::op(
+		prod_rev = key_monoid::op(
+				(left ? left->prod_rev : key_monoid::e()), key_monoid::op(
 				key,
-				(right ? right->prod_r : MM::data_monoid::e())
+				(right ? right->prod_rev : key_monoid::e())
 			)
 		);
 		}
@@ -132,9 +173,14 @@ struct BinaryTreeNode<MM, ENABLE_PATH_COPYING> {
 	inline static int64_t size(node_ptr_type node) { return node ? node->subtree_size : 0; }
 };
 
-template <class T>
-using PersistentBinaryTreeNode = BinaryTreeNode<T, true>;
+template <Monoid M>
+using FoldableBinaryTreeNode = BinaryTreeNode<M, false>;
 template <MapMonoid MM>
 using LazyBinaryTreeNode = BinaryTreeNode<MM, false>;
+
+template <class T>
+using PersistentBinaryTreeNode = BinaryTreeNode<T, true>;
+template <Monoid M>
+using PersistentFoldableBinaryTreeNode = BinaryTreeNode<M, true>;
 template <MapMonoid MM>
 using PersistentLazyBinaryTreeNode = BinaryTreeNode<MM, true>;

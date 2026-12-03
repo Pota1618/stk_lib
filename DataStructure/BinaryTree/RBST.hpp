@@ -189,11 +189,15 @@ public:
 
 template <class T>
 using RBST = RandomizedBinarySearchTree<BinaryTreeNode<T>>;
-template <class T>
-using PersistentRBST = RandomizedBinarySearchTree<PersistentBinaryTreeNode<T>>;
-template <class K, class V>
-using MapRBST = RandomizedBinarySearchTree<BinaryTreeMapNode<K, V>>;
+template <Monoid M>
+using FoldableRBST = RandomizedBinarySearchTree<FoldableBinaryTreeNode<M>>;
 template <MapMonoid MM>
 using LazyRBST = LazyRandomizedBinarySearchTree<LazyBinaryTreeNode<MM>>;
+
+template <class T>
+using PersistentRBST = RandomizedBinarySearchTree<PersistentBinaryTreeNode<T>>;
 template <MapMonoid MM>
 using PersistentLazyRBST = LazyRandomizedBinarySearchTree<PersistentLazyBinaryTreeNode<MM>>;
+
+template <class K, class V>
+using MapRBST = RandomizedBinarySearchTree<BinaryTreeMapNode<K, V>>;

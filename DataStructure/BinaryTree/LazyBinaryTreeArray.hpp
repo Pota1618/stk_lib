@@ -2,7 +2,6 @@
 
 #include <cassert>
 #include "BinaryTreeArray.hpp"
-#include "stk/Math/AlgebraicStructureConcepts.hpp"
 
 template <LazyBinaryTreeConcept Tree>
 class LazyBinaryTreeArray : public BinaryTreeArray<Tree> {
@@ -39,16 +38,5 @@ public:
 		std::tie(nm, nr) = tree_type::split(nm, r-l);
 		nm->map(f, false);
 		root = tree_type::merge(tree_type::merge(nl, nm), nr);
-	}
-	
-	key_type prod(int64_t l, int64_t r) {
-		if(l >= r) return node_type::key_monoid::e();
-		assert(0 <= l && l < size() && 0 < r && r <= size());
-		node_ptr_type nl, nm, nr;
-		std::tie(nl, nm) = tree_type::split(root, l);
-		std::tie(nm, nr) = tree_type::split(nm, r-l);
-		auto res = nm->prod_l;
-		root = tree_type::merge(tree_type::merge(nl, nm), nr);
-		return res;
 	}
 };

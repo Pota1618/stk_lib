@@ -59,6 +59,26 @@ public:
         std::tie(m, r) = tree_type::split(m, 1);
         root = tree_type::merge(l, r);
     }
+    
+    void set(int64_t idx, const key_type& x) {
+        assert(0 <= idx && idx < size());
+        node_ptr_type nl, nm, nr;
+        std::tie(nl, nm) = tree_type::split(root, idx);
+        std::tie(nm, nr) = tree_type::split(nm, 1);
+        root = tree_type::merge(nl, tree_type::merge(std::make_shared<node_type>(x), nr));
+    }
+    
+    key_type prod(int64_t l, int64_t r) requires FoldableBinaryTreeNodeConcept<node_type> {
+        if(l >= r) return node_type::key_monoid::e();
+		assert(0 <= l && l < size() && 0 < r && r <= size());
+		node_ptr_type nl, nm, nr;
+		std::tie(nl, nm) = tree_type::split(root, l);
+		std::tie(nm, nr) = tree_type::split(nm, r-l);
+		auto res = nm->prod;
+		root = tree_type::merge(tree_type::merge(nl, nm), nr);
+		return res;
+    }
+    
 private:
     node_ptr_type build(const std::vector<key_type>& vec, int64_t l, int64_t r) {
         if(l >= r) return nullptr;
