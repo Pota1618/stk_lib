@@ -4,7 +4,7 @@
 #include <memory>
 #include <cstdint>
 
-#include "BinaryTreeNodeConcepts.hpp"
+#include "../internal/BinaryTreeNodeConcepts.hpp"
 
 template <BinaryTreeNodeConcept Node>
 class RandomizedBinarySearchTree {
@@ -108,10 +108,10 @@ public:
 	}
 	
 	static node_ptr_type merge(node_ptr_type l, node_ptr_type r) {
-		if constexpr (node_type::enable_path_copying) {
-			l = node_type::duplicate_node(l);
-			r = node_type::duplicate_node(r);
-		}
+		// if constexpr (node_type::enable_path_copying) {
+		// 	l = node_type::duplicate_node(l);
+		// 	r = node_type::duplicate_node(r);
+		// }
 		if(l == nullptr) return r;
 		if(r == nullptr) return l;
 		
@@ -132,9 +132,9 @@ public:
 	// split tree into [k elements] and [(size(tree) - k) elements]
 	static std::pair<node_ptr_type, node_ptr_type> split(node_ptr_type tree, int64_t k) {
 		if(tree == nullptr) return std::make_pair(nullptr, nullptr);
-		if constexpr (node_type::enable_path_copying) {
-			tree = node_type::duplicate_node(tree);
-		}
+		// if constexpr (node_type::enable_path_copying) {
+		// 	tree = node_type::duplicate_node(tree);
+		// }
 		tree->propagate();
 		if(k <= Node::size(tree->left)) {
 			// 左のノードからから k 個切り離す
@@ -184,7 +184,7 @@ public:
 	}
 };
 
-#include "BinaryTreeNode.hpp"
+#include "../internal/BinaryTreeNode.hpp"
 #include "stk/Math/AlgebraicStructureConcepts.hpp"
 
 template <class T>
@@ -193,11 +193,15 @@ template <Monoid M>
 using FoldableRBST = RandomizedBinarySearchTree<FoldableBinaryTreeNode<M>>;
 template <MapMonoid MM>
 using LazyRBST = LazyRandomizedBinarySearchTree<LazyBinaryTreeNode<MM>>;
+template <MapMonoid MM>
+using ReversibleLazyRBST = LazyRandomizedBinarySearchTree<ReversibleLazyBinaryTreeNode<MM>>;
 
 template <class T>
 using PersistentRBST = RandomizedBinarySearchTree<PersistentBinaryTreeNode<T>>;
 template <MapMonoid MM>
 using PersistentLazyRBST = LazyRandomizedBinarySearchTree<PersistentLazyBinaryTreeNode<MM>>;
+template <MapMonoid MM>
+using PersistentReversibleLazyRBST = LazyRandomizedBinarySearchTree<PersistentReversibleLazyBinaryTreeNode<MM>>;
 
 template <class K, class V>
 using MapRBST = RandomizedBinarySearchTree<BinaryTreeMapNode<K, V>>;

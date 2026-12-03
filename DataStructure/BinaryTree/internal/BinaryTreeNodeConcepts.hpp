@@ -4,9 +4,6 @@
 #include <memory>
 
 template <class Node>
-concept PathCopyingBinaryTreeNodeConcept = Node::enable_path_copying;
-
-template <class Node>
 concept BinaryTreeNodeConcept = requires (
 	Node::node_type node, 
 	Node::node_ptr_type node_ptr, 
@@ -23,6 +20,10 @@ concept BinaryTreeNodeConcept = requires (
 };
 
 template <class Node>
+concept ReversibleBinaryTreeNodeConcept = BinaryTreeNodeConcept<Node> &&
+requires (Node node) { requires std::same_as<decltype(node.rev), bool>; };
+
+template <class Node>
 concept FoldableBinaryTreeNodeConcept = BinaryTreeNodeConcept<Node> && 
 requires (
 	Node::node_type node,
@@ -33,24 +34,34 @@ requires (
 };
 
 template <class Node>
-concept LazyBinaryTreeNodeConcept = 
-BinaryTreeNodeConcept<Node> && FoldableBinaryTreeNodeConcept<Node> &&
+concept LazyBinaryTreeNodeConcept = FoldableBinaryTreeNodeConcept<Node> &&
 requires (
 	Node::node_type node,
 	typename Node::lazy_monoid lazy_monoid,
-	typename Node::key_type key_type,
 	typename Node::lazy_type lazy_type
 ) {
-	requires std::same_as<decltype(node.rev), bool>;
-	requires std::same_as<decltype(node.prod_rev), decltype(key_type)>;
 	requires std::same_as<decltype(node.lazy), decltype(lazy_type)>;
-	
 	{ node.propagate() } -> std::same_as<void>;
-	{ node.map(lazy_type, std::declval<bool>()) } -> std::same_as<void>;
+	requires (
+		requires { { node.map(lazy_type) } -> std::same_as<void>; } ||
+		requires { { node.map(lazy_type, std::declval<bool>()) } -> std::same_as<void>; }
+	);
 };
+
+template <class Node>
+concept ReversibleLazyBinaryTreeNodeConcept = ReversibleBinaryTreeNodeConcept<Node> && LazyBinaryTreeNodeConcept<Node>;
+
+template <class Node>
+concept PathCopyingBinaryTreeNodeConcept = BinaryTreeNodeConcept<Node> && Node::enable_path_copying;
 
 template <class Node>
 concept PersistentBinaryTreeNodeConcept = BinaryTreeNodeConcept<Node> && PathCopyingBinaryTreeNodeConcept<Node>;
 
 template <class Node>
+concept PersistentFoldableBinaryTreeNodeConcept = FoldableBinaryTreeNodeConcept<Node> && PathCopyingBinaryTreeNodeConcept<Node>;
+
+template <class Node>
 concept PersistentLazyBinaryTreeNodeConcept = LazyBinaryTreeNodeConcept<Node> && PathCopyingBinaryTreeNodeConcept<Node>;
+
+template <class Node>
+concept PersistentReversibleLazyBinaryTreeNodeConcept = ReversibleLazyBinaryTreeNodeConcept<Node> && PathCopyingBinaryTreeNodeConcept<Node>;

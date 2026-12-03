@@ -1,5 +1,5 @@
 #include "stk/Test/RandomGenerator.hpp"
-#include "stk/DataStructure/BinaryTree/RBST.hpp"
+#include "stk/DataStructure/BinaryTree/Tree/RBST.hpp"
 #include "stk/Math/ModInt.hpp"
 #include "stk/Math/AlgebraicStructures.hpp"
 
@@ -13,16 +13,22 @@ using namespace std;
 
 template <typename T>
 concept HasProd = requires(T t) { t.prod(declval<int64_t>(), declval<int64_t>()); };
+template <typename T>
+concept HasReverse = requires(T t) { t.reverse(declval<int64_t>(), declval<int64_t>()); };
 
-#include "stk/DataStructure/BinaryTree/BinaryTreeArray.hpp"
+#include "stk/DataStructure/BinaryTree/Array/BinaryTreeArray.hpp"
 void RBSTArrayTest(const int N, const uint64_t seed) {
 	printf("Begin : RBSTArrayTest\n");
 	printf("seed = %llu, N = %d\n", seed, N);
 	
 	RandomNumberGenerator rng(seed);
 	using u64 = unsigned long long;
-	BinaryTreeArray<RBST<u64>> A;
-	static_assert(!HasProd<BinaryTreeArray<RBST<u64>>>);
+	using Array = BinaryTreeArray<RBST<u64>>;
+	Array A;
+	
+	static_assert(!HasProd<Array>);
+	static_assert(BinaryTreeNodeConcept<Array::node_type>);
+	
 	vector<u64> B;
 	for(int i = 0; i < N; ++i) {
 		u64 a = rng();
@@ -64,11 +70,12 @@ void FoldableRBSTArrayTest(const int N, const uint64_t seed) {
 	printf("Begin : FoldableRBSTArrayTest\n");
 	printf("seed = %llu, N = %d\n", seed, N);
 	
+	RandomNumberGenerator rng(seed);
 	using mint = ModInt998244353;
 	using M = AffineMonoid<mint>;
 	using Array = BinaryTreeArray<FoldableRBST<M>>;
 	
-	RandomNumberGenerator rng(seed);
+	static_assert(BinaryTreeNodeConcept<Array::node_type>);
 	
 	vector<M::value_type> B;
 	for(int i = 0; i < N; ++i) {
@@ -115,17 +122,19 @@ void FoldableRBSTArrayTest(const int N, const uint64_t seed) {
 	printf("End : FoldableRBSTArrayTest\n");
 }
 
-#include "stk/DataStructure/BinaryTree/PersistentBinaryTreeArray.hpp"
+#include "stk/DataStructure/BinaryTree/Array/PersistentBinaryTreeArray.hpp"
 void PersistentRBSTArrayTest(const int N, const uint64_t seed) {
 	printf("Begin : PersistentRBSTArrayTest\n");
 	printf("seed = %llu, N = %d\n", seed, N);
 	
 	RandomNumberGenerator rng(seed);
 	using u64 = uint64_t;
-	using PersistentRBSTArray = PersistentBinaryTreeArray<PersistentRBST<u64>>;
-	static_assert(!HasProd<PersistentRBSTArray>);
+	using Array = PersistentBinaryTreeArray<PersistentRBST<u64>>;
 	
-	vector<PersistentRBSTArray> A(1);
+	static_assert(!HasProd<Array>);
+	static_assert(PersistentBinaryTreeNodeConcept<Array::node_type>);
+	
+	vector<Array> A(1);
 	vector<vector<u64>> B(1);
 	
 	for(int i = 0; i < N; ++i) {
@@ -158,7 +167,7 @@ void PersistentRBSTArrayTest(const int N, const uint64_t seed) {
 		assert(A.back().size() == (int64_t)B.back().size());
 		
 		// random check
-		for(int i = 0; i < 10; ++i) {
+		for(int i = 0; i < 100; ++i) {
 			auto random_idx = rng.u64_less_than(B.size());
 			const auto& rand_a = A[random_idx];
 			const auto& rand_b = B[random_idx];
@@ -178,16 +187,20 @@ void PersistentRBSTArrayTest(const int N, const uint64_t seed) {
 	printf("End : PersistentRBSTArrayTest\n");
 }
 
-#include "stk/DataStructure/BinaryTree/LazyBinaryTreeArray.hpp"
-void LazyBinaryTreeArrayTest(int N, uint64_t seed) {
-	printf("Begin : LazyBinaryTreeArrayTest\n");
+#include "stk/DataStructure/BinaryTree/Array/LazyBinaryTreeArray.hpp"
+void LazyRBSTArrayTest(int N, uint64_t seed) {
+	printf("Begin : LazyRBSTArrayTest\n");
 	printf("seed = %llu, N = %d\n", seed, N);
 	
 	RandomNumberGenerator rng(seed);
 	using mint = ModInt998244353;
 	using MM = RangeAffineRangeSum<mint>;
+	using Array = LazyBinaryTreeArray<LazyRBST<MM>>;
 	
-	LazyBinaryTreeArray<LazyRBST<MM>> A;
+	static_assert(!HasReverse<Array>);
+	static_assert(LazyBinaryTreeNodeConcept<Array::node_type>);
+	
+	Array A;
 	vector<mint> B;
 	
 	for(int i = 0; i < N; ++i) {
@@ -197,17 +210,17 @@ void LazyBinaryTreeArrayTest(int N, uint64_t seed) {
 	}
 	
 	for(int qi = 0; qi < 1000; ++qi) {
-		auto q = rng.u64_less_than(6);
+		auto q = rng.u64_less_than(5);
 		if(q == 0) { // get
 			if(B.size() == 0) continue;
 			auto k = rng.u64_less_than(B.size());
 			assert(A.get(k).val() == B.at(k).val());
 		}
-		else if(q == 1) { // reverse
-			auto [l, r] = rng.u64_range(B.size());
-			A.reverse(l, r);
-			reverse(B.begin() + l, B.begin() + r);
-		}
+		// else if(q == 1) { // reverse
+		// 	auto [l, r] = rng.u64_range(B.size());
+		// 	A.reverse(l, r);
+		// 	reverse(B.begin() + l, B.begin() + r);
+		// }
 		else if(q == 2) { // apply
 			auto [l, r] = rng.u64_range(B.size());
 			auto a = rng.u64_less_than(mint::mod());
@@ -228,7 +241,7 @@ void LazyBinaryTreeArrayTest(int N, uint64_t seed) {
 			A.insert(k, v);
 			B.insert(B.begin() + k, v);
 		}
-		else if(q == 5) { //erase
+		else if(q == 1) { //erase
 			if(B.size() == 0) continue;
 			auto k = rng.u64_less_than(B.size());
 			A.erase(k);
@@ -240,18 +253,21 @@ void LazyBinaryTreeArrayTest(int N, uint64_t seed) {
 			assert(A.get(i).val() == B.at(i).val());
 		}
 	}
-	printf("End : LazyBinaryTreeArrayTest\n");
+	printf("End : LazyRBSTArrayTest\n");
 }
 
-void ReversibleLazyBinaryTreeArrayTest(int N, uint64_t seed) {
-	printf("Begin : ReversibleLazyBinaryTreeArrayTest\n");
+void ReversibleLazyRBSTArrayTest(int N, uint64_t seed) {
+	printf("Begin : ReversibleRBSTArrayTest\n");
 	printf("seed = %llu, N = %d\n", seed, N);
 	
 	RandomNumberGenerator rng(seed);
 	using mint = ModInt998244353;
 	using MM = RangeSetRangeComposite<mint>;
+	using RBSTArray = LazyBinaryTreeArray<ReversibleLazyRBST<MM>>;
 	
-	LazyBinaryTreeArray<LazyRBST<MM>> A;
+	static_assert(ReversibleLazyBinaryTreeNodeConcept<RBSTArray::node_type>);
+	
+	RBSTArray A;
 	vector<MM::data_monoid::value_type> B;
 	
 	for(int i = 0; i < N; ++i) {
@@ -306,10 +322,10 @@ void ReversibleLazyBinaryTreeArrayTest(int N, uint64_t seed) {
 			assert(A.get(i) == B.at(i));
 		}
 	}
-	printf("End : ReversibleLazyBinaryTreeArrayTest\n");
+	printf("End : ReversibleRBSTArrayTest\n");
 }
 
-#include "stk/DataStructure/BinaryTree/PersistentLazyBinaryTreeArray.hpp"
+#include "stk/DataStructure/BinaryTree/Array/PersistentLazyBinaryTreeArray.hpp"
 void PersistentLazyRBSTArrayTest(int N, uint64_t seed) {
 	printf("Begin : PersistentLazyRBSTArrayTest\n");
 	printf("seed = %llu, N = %d\n", seed, N);
@@ -318,6 +334,10 @@ void PersistentLazyRBSTArrayTest(int N, uint64_t seed) {
 	RandomNumberGenerator rng(seed);
 	using MM = RangeAffineRangeSum<mint>;
 	using RBSTArray = PersistentLazyBinaryTreeArray<PersistentLazyRBST<MM>>;
+	
+	static_assert(PersistentLazyBinaryTreeNodeConcept<RBSTArray::node_type>);
+	static_assert(!HasReverse<RBSTArray>);
+	
 	vector<RBSTArray> A(1);
 	vector<vector<mint>> B(1);
 	
@@ -329,7 +349,7 @@ void PersistentLazyRBSTArrayTest(int N, uint64_t seed) {
 	
 	vector<string> command_vec = {
 		"get",
-		"reverse",
+		// "reverse",
 		"apply",
 		"prod",
 		"insert",
@@ -367,15 +387,15 @@ void PersistentLazyRBSTArrayTest(int N, uint64_t seed) {
 			
 			assert(arr.get(k).val() == brr.at(k).val());
 		}
-		else if(command == "reverse") {
-			int l, r;
-			InputRange(l, r, sz);
+		// else if(command == "reverse") {
+		// 	int l, r;
+		// 	InputRange(l, r, sz);
 			
-			A.emplace_back(arr.reverse(l, r));
+		// 	A.emplace_back(arr.reverse(l, r));
 			
-			reverse(brr.begin() + l, brr.begin() + r);
-			B.emplace_back(brr);
-		}
+		// 	reverse(brr.begin() + l, brr.begin() + r);
+		// 	B.emplace_back(brr);
+		// }
 		else if(command == "apply") {
 			int l, r, a, b;
 			InputRange(l, r, sz);
@@ -519,7 +539,10 @@ void PersistentReversibleLazyRBSTArrayTest(int N, uint64_t seed) {
 	RandomNumberGenerator rng(seed);
 	using mint = ModInt998244353;
 	using MM = RangeSetRangeComposite<mint>;
-	using RBSTArray = PersistentLazyBinaryTreeArray<PersistentLazyRBST<MM>>;
+	using RBSTArray = PersistentLazyBinaryTreeArray<PersistentReversibleLazyRBST<MM>>;
+	
+	static_assert(PersistentReversibleLazyBinaryTreeNodeConcept<RBSTArray::node_type>);
+	
 	vector<RBSTArray> A;
 	vector<vector<MM::data_monoid::value_type>> B(1);
 	
@@ -615,16 +638,16 @@ void RunPersistentRBSTArrayTest() {
 	PersistentRBSTArrayTest(800, 12);
 }
 
-void RunLazyBinaryTreeArrayTest() {
-	LazyBinaryTreeArrayTest(0, 20);
-	LazyBinaryTreeArrayTest(500, 21);
-	LazyBinaryTreeArrayTest(1000, 22);
+void RunLazyRBSTArrayTest() {
+	LazyRBSTArrayTest(0, 20);
+	LazyRBSTArrayTest(500, 21);
+	LazyRBSTArrayTest(1000, 22);
 }
 
-void RunReversibleLazyBinaryTreeArrayTest() {
-	ReversibleLazyBinaryTreeArrayTest(0, 30);
-	ReversibleLazyBinaryTreeArrayTest(500, 31);
-	ReversibleLazyBinaryTreeArrayTest(1000, 32);
+void RunReversibleLazyRBSTArrayTest() {
+	ReversibleLazyRBSTArrayTest(0, 30);
+	ReversibleLazyRBSTArrayTest(500, 31);
+	ReversibleLazyRBSTArrayTest(1000, 32);
 }
 
 void RunPersistentLazyRBSTArrayTest() {
@@ -642,9 +665,9 @@ void RunPersistentReversibleLazyRBSTArrayTest() {
 void RunAllTests() {
 	RunRBSTArrayTest();
 	RunFoldableRBSTArrayTest();
-	RunReversibleLazyBinaryTreeArrayTest();
+	RunReversibleLazyRBSTArrayTest();
 	RunPersistentRBSTArrayTest();
-	RunLazyBinaryTreeArrayTest();
+	RunLazyRBSTArrayTest();
 	RunPersistentLazyRBSTArrayTest();
 	RunPersistentReversibleLazyRBSTArrayTest();
 }

@@ -32,11 +32,30 @@ concept BinaryTreeConcept = requires (
 };
 
 template <class Tree>
+concept FoldableBinaryTreeConcept = BinaryTreeConcept<Tree> && 
+requires (
+	Tree::Node::node_type node,
+	typename Tree::key_monoid key_monoid,
+	typename Tree::key_type key_type
+) {
+	requires std::same_as<decltype(node.prod), decltype(key_type)>; 
+};
+
+template <class Tree>
+concept ReversibleBinaryTreeConcept = 
+BinaryTreeConcept<Tree> && requires (Tree::node_type node) {
+	requires std::same_as<decltype(node.rev), bool>;
+};
+
+template <class Tree>
 concept LazyBinaryTreeConcept = 
 BinaryTreeConcept<Tree> && requires {
 	typename Tree::lazy_type;
 	requires LazyBinaryTreeNodeConcept<typename Tree::node_type>;
 };
+
+template <class Tree>
+concept ReversibleLazyBinaryTreeConcept = ReversibleBinaryTreeConcept<Tree> && LazyBinaryTreeConcept<Tree>;
 
 template <class Tree>
 concept PersistentBinaryTreeConcept = BinaryTreeConcept<Tree> && requires {
@@ -48,3 +67,7 @@ template <class Tree>
 concept PersistentLazyBinaryTreeConcept = PersistentBinaryTreeConcept<Tree> && LazyBinaryTreeConcept<Tree> && requires {
 	requires PersistentLazyBinaryTreeNodeConcept<typename Tree::node_type>;
 };
+
+template <class Tree>
+concept PersistentReversibleLazyBinaryTreeConcept = 
+PersistentBinaryTreeConcept<Tree> && ReversibleLazyBinaryTreeConcept<Tree>;

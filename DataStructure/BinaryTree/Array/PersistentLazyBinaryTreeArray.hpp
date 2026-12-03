@@ -1,17 +1,18 @@
 #pragma once
 
 #include <cassert>
-#include "BinaryTreeConcepts.hpp"
-#include "LazyBinaryTreeArray.hpp"
+#include "../internal/BinaryTreeConcepts.hpp"
+#include "../Array/LazyBinaryTreeArray.hpp"
 
 template <PersistentLazyBinaryTreeConcept Tree>
 class PersistentLazyBinaryTreeArray {
-private:
+public:
 	using tree_type = Tree;
 	using key_type = tree_type::key_type;
 	using lazy_type = tree_type::lazy_type;
 	using node_type = tree_type::node_type;
 	using node_ptr_type = std::shared_ptr<typename tree_type::node_type>;
+private:
 	node_ptr_type root;
 	static inline LazyBinaryTreeArray<Tree> tree;
 public:
@@ -43,7 +44,7 @@ public:
 		return node->key;
 	}
 	
-	PersistentLazyBinaryTreeArray reverse(int64_t l, int64_t r) const {
+	PersistentLazyBinaryTreeArray reverse(int64_t l, int64_t r) const requires ReversibleBinaryTreeConcept<tree_type> {
 		tree.set_root(root);
 		tree.reverse(l, r);
 		return PersistentLazyBinaryTreeArray(tree.get_root());
@@ -77,12 +78,12 @@ public:
 	}
 	
 	std::pair<PersistentLazyBinaryTreeArray, PersistentLazyBinaryTreeArray> split(int64_t k) const {
-		auto [l, r] = tree_type::split(root, k);
+		auto [l, r] = tree_type::split(node_type::duplicate_node(root), k);
 		return std::make_pair(PersistentLazyBinaryTreeArray(l), PersistentLazyBinaryTreeArray(r));
 	}
 	
 	PersistentLazyBinaryTreeArray merge(const PersistentLazyBinaryTreeArray& r) const {
-		auto new_root = tree_type::merge(root, r.root);
+		auto new_root = tree_type::merge(node_type::duplicate_node(root), node_type::duplicate_node(r.root));
 		return PersistentLazyBinaryTreeArray(new_root);
 	}
 	

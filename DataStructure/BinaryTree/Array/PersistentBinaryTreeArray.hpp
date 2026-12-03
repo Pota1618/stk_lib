@@ -1,15 +1,16 @@
 #pragma once
 
-#include "BinaryTreeConcepts.hpp"
-#include "BinaryTreeArray.hpp"
+#include "../internal/BinaryTreeConcepts.hpp"
+#include "../Array/BinaryTreeArray.hpp"
 
 template <PersistentBinaryTreeConcept Tree>
 class PersistentBinaryTreeArray {
-private:
+public:
     using tree_type = Tree;
     using key_type = tree_type::key_type;
     using node_type = tree_type::node_type;
     using node_ptr_type = tree_type::node_ptr_type;
+private:
     node_ptr_type root;
     static inline BinaryTreeArray<Tree> tree;
 public:
