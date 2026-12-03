@@ -21,20 +21,22 @@ public:
 	}
 	
 	static node_ptr_type merge(node_ptr_type l, node_ptr_type r) {
-		if constexpr (node_type::enable_path_copying) {
-			l = node_type::duplicate_node(l);
-			r = node_type::duplicate_node(r);
-		}
 		if(l == nullptr) return r;
 		if(r == nullptr) return l;
 		
 		if(xor_shift() % (uint64_t)(Node::size(l) + Node::size(r)) < (uint64_t)Node::size(l)) {
-			l->right = merge(l->right, r);
+			if constexpr (node_type::enable_path_copying) 
+				l->right = merge(node_type::duplicate_node(l->right), node_type::duplicate_node(r));
+			else 
+				l->right = merge(l->right, r);
 			l->update();
 			return l;
 		}
 		else {
-			r->left = merge(l, r->left);
+			if constexpr (node_type::enable_path_copying)
+				r->left = merge(node_type::duplicate_node(l), node_type::duplicate_node(r->left));
+			else
+				r->left = merge(l, r->left);
 			r->update();
 			return r;
 		}
@@ -43,12 +45,14 @@ public:
 	// split tree into [k elements] and [(size(tree) - k) elements]
 	static std::pair<node_ptr_type, node_ptr_type> split(node_ptr_type tree, int64_t k) {
 		if(tree == nullptr) return std::make_pair(nullptr, nullptr);
-		if constexpr (node_type::enable_path_copying) {
-			tree = node_type::duplicate_node(tree);
-		}
 		if(k <= Node::size(tree->left)) {
 			// 左のノードからから k 個切り離す
-			auto p = split(tree->left, k);
+			auto p = [&]() {
+				if constexpr (node_type::enable_path_copying) 
+					return split(node_type::duplicate_node(tree->left), k);
+				else
+					return split(tree->left, k);
+			}();
 			// あまりを元の木につなげなおす
 			tree->left = p.second;
 			// つなぎなおされたノードをアップデート
@@ -60,7 +64,12 @@ public:
 			// left 側の個数 + t (一個)だけでは足りないため、right から k-left.size 個必要
 			// 右側のノードから k - left.size - 1 個切り離す
 			// -1 は、t を最後にプラスするため
-			auto p = split(tree->right, k - Node::size(tree->left) - 1);
+			auto p = [&]() {
+				if constexpr (node_type::enable_path_copying)
+					return split(node_type::duplicate_node(tree->right), k - Node::size(tree->left) - 1);
+				else
+					return split(tree->right, k - Node::size(tree->left) - 1);
+			}();
 			// t.left 側を全部使うので、right に切り離した分をつなげる
 			tree->right = p.first;
 			// つなぎなおされたノードをアップデート
@@ -108,10 +117,6 @@ public:
 	}
 	
 	static node_ptr_type merge(node_ptr_type l, node_ptr_type r) {
-		// if constexpr (node_type::enable_path_copying) {
-		// 	l = node_type::duplicate_node(l);
-		// 	r = node_type::duplicate_node(r);
-		// }
 		if(l == nullptr) return r;
 		if(r == nullptr) return l;
 		
@@ -132,9 +137,6 @@ public:
 	// split tree into [k elements] and [(size(tree) - k) elements]
 	static std::pair<node_ptr_type, node_ptr_type> split(node_ptr_type tree, int64_t k) {
 		if(tree == nullptr) return std::make_pair(nullptr, nullptr);
-		// if constexpr (node_type::enable_path_copying) {
-		// 	tree = node_type::duplicate_node(tree);
-		// }
 		tree->propagate();
 		if(k <= Node::size(tree->left)) {
 			// 左のノードからから k 個切り離す

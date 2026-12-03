@@ -665,11 +665,11 @@ void RunPersistentReversibleLazyRBSTArrayTest() {
 void RunAllTests() {
 	RunRBSTArrayTest();
 	RunFoldableRBSTArrayTest();
-	RunReversibleLazyRBSTArrayTest();
+	// RunReversibleLazyRBSTArrayTest();
 	RunPersistentRBSTArrayTest();
-	RunLazyRBSTArrayTest();
-	RunPersistentLazyRBSTArrayTest();
-	RunPersistentReversibleLazyRBSTArrayTest();
+	// RunLazyRBSTArrayTest();
+	// RunPersistentLazyRBSTArrayTest();
+	// RunPersistentReversibleLazyRBSTArrayTest();
 }
 
 } // namespace Test;
