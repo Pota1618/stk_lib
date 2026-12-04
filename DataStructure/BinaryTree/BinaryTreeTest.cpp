@@ -76,6 +76,7 @@ void FoldableRBSTArrayTest(const int N, const uint64_t seed) {
 	using Array = BinaryTreeArray<FoldableRBST<M>>;
 	
 	static_assert(BinaryTreeNodeConcept<Array::node_type>);
+	static_assert(HasProd<Array>);
 	
 	vector<M::value_type> B;
 	for(int i = 0; i < N; ++i) {
@@ -143,24 +144,47 @@ void PersistentRBSTArrayTest(const int N, const uint64_t seed) {
 		B[0].emplace_back(x);
 	}
 	
-	for(int qi = 0; qi < 500; ++qi) {
-		auto q = rng() % 3;
+	for(int qi = 0; qi < 1000; ++qi) {
+		auto q = rng() % 5;
 		auto k = rng.u64_less_than(B.size());
 		const auto& arr = A[k];
 		auto brr = B[k];
 		
-		if(q == 1) { // insert
+		if(q == 0) { // insert
 			auto idx = rng.u64_less_than(brr.size() + 1);
 			auto val = rng();
 			A.emplace_back(arr.insert(idx, val));
 			brr.insert(brr.begin() + idx, val);
 			B.emplace_back(brr);
 		}
-		else if(q == 2) { // erase
+		else if(q == 1) { // erase
 			if(brr.size() == 0) continue;
 			auto idx = rng.u64_less_than(brr.size());
 			A.emplace_back(arr.erase(idx));
 			brr.erase(brr.begin() + idx);
+			B.emplace_back(brr);
+		}
+		else if(q == 2) { // merge
+			auto idx = rng.u64_less_than(B.size());
+			A.emplace_back(arr.merge(A[idx]));
+			copy(B[idx].begin(), B[idx].end(), back_inserter(brr));
+			B.emplace_back(brr);
+		}
+		else if(q == 3) { // split
+			if(brr.size() == 0) continue;
+			auto idx = rng.u64_less_than(brr.size());
+			auto [al, ar] = arr.split(idx);
+			A.emplace_back(al);
+			A.emplace_back(ar);
+			B.emplace_back(brr.begin(), brr.begin() + idx);
+			B.emplace_back(brr.begin() + idx, brr.end());
+		}
+		else if(q == 4) { // set
+			if(brr.size() == 0) continue;
+			auto idx = rng.u64_less_than(brr.size());
+			auto val = rng();
+			A.emplace_back(arr.set(idx, val));
+			brr[idx] = val;
 			B.emplace_back(brr);
 		}
 		
@@ -186,6 +210,106 @@ void PersistentRBSTArrayTest(const int N, const uint64_t seed) {
 	}
 	printf("End : PersistentRBSTArrayTest\n");
 }
+
+#include "stk/DataStructure/BinaryTree/Array/PersistentBinaryTreeArray.hpp"
+void PersistentFoldableRBSTArrayTest(const int N, const uint64_t seed) {
+	printf("Begin : PersistentFoldableRBSTArrayTest\n");
+	printf("seed = %llu, N = %d\n", seed, N);
+	
+	RandomNumberGenerator rng(seed);
+	using mint = ModInt998244353;
+	using M = AffineMonoid<mint>;
+	using Tree = PersistentFoldableRBST<M>;
+	using Array = PersistentBinaryTreeArray<Tree>;
+	
+	static_assert(FoldableBinaryTreeConcept<Tree>);
+	static_assert(HasProd<Array>);
+	static_assert(PersistentFoldableBinaryTreeNodeConcept<Array::node_type>);
+	
+	vector<Array> A(1);
+	vector<vector<M::value_type>> B(1);
+	
+	for(int i = 0; i < N; ++i) {
+		mint x(rng());
+		mint y(rng());
+		A[0] = A[0].insert(i, {x, y});
+		B[0].emplace_back(x, y);
+	}
+	
+	for(int qi = 0; qi < 1000; ++qi) {
+		auto q = rng() % 5;
+		auto k = rng.u64_less_than(B.size());
+		const auto& arr = A[k];
+		auto brr = B[k];
+		
+		if(q == 0) { // prod
+			auto [l, r] = rng.u64_range(brr.size());
+			auto res_a = arr.prod(l, r);
+			auto res_b = M::e();
+			for(auto i = l; i < r; ++i) res_b = M::op(brr[i], res_b);
+			assert(res_a == res_b);
+		}
+		if(q == 1) { // insert
+			auto idx = rng.u64_less_than(brr.size() + 1);
+			mint x(rng());
+			mint y(rng());
+			A.emplace_back(arr.insert(idx, {x, y}));
+			brr.insert(brr.begin() + idx, {x, y});
+			B.emplace_back(brr);
+		}
+		else if(q == 2) { // erase
+			if(brr.size() == 0) continue;
+			auto idx = rng.u64_less_than(brr.size());
+			A.emplace_back(arr.erase(idx));
+			brr.erase(brr.begin() + idx);
+			B.emplace_back(brr);
+		}
+		else if(q == 3) { // merge
+			auto idx = rng.u64_less_than(B.size());
+			A.emplace_back(arr.merge(A[idx]));
+			copy(B[idx].begin(), B[idx].end(), back_inserter(brr));
+			B.emplace_back(brr);
+		}
+		else if(q == 4) { // split
+			if(brr.size() == 0) continue;
+			auto idx = rng.u64_less_than(brr.size());
+			auto [al, ar] = arr.split(idx);
+			A.emplace_back(al);
+			A.emplace_back(ar);
+			B.emplace_back(brr.begin(), brr.begin() + idx);
+			B.emplace_back(brr.begin() + idx, brr.end());
+		}
+		
+		assert(A.back().size() == (int64_t)B.back().size());
+		
+		// random check
+		for(int i = 0; i < 100; ++i) {
+			auto random_idx = rng.u64_less_than(B.size());
+			const auto& rand_a = A[random_idx];
+			const auto& rand_b = B[random_idx];
+			assert(rand_a.size() == (int64_t)rand_b.size());
+			if(rand_b.size() == 0) continue;
+			auto idx = rng.u64_less_than(rand_b.size());
+			assert(rand_b[idx] == rand_a.get(idx));
+		}
+		
+		for(int i = 0; i < (int)B.size(); i += 100) {
+			assert((int64_t)B[i].size() == A[i].size());
+			vector<M::value_type> a;
+			for(auto x : A[i]) a.emplace_back(x);
+			assert(a == B[i]);
+		}
+	}
+	// check all
+	for(int i = 0; i < (int)B.size(); ++i) {
+		assert((int64_t)B[i].size() == A[i].size());
+		vector<M::value_type> a;
+		for(auto x : A[i]) a.emplace_back(x);
+		assert(a == B[i]);
+	}
+	printf("End : PersistentFoldableRBSTArrayTest\n");
+}
+
 
 #include "stk/DataStructure/BinaryTree/Array/LazyBinaryTreeArray.hpp"
 void LazyRBSTArrayTest(int N, uint64_t seed) {
@@ -539,7 +663,8 @@ void PersistentReversibleLazyRBSTArrayTest(int N, uint64_t seed) {
 	RandomNumberGenerator rng(seed);
 	using mint = ModInt998244353;
 	using MM = RangeSetRangeComposite<mint>;
-	using RBSTArray = PersistentLazyBinaryTreeArray<PersistentReversibleLazyRBST<MM>>;
+	using Tree = PersistentReversibleLazyRBST<MM>;
+	using RBSTArray = PersistentLazyBinaryTreeArray<Tree>;
 	
 	static_assert(PersistentReversibleLazyBinaryTreeNodeConcept<RBSTArray::node_type>);
 	
@@ -638,6 +763,13 @@ void RunPersistentRBSTArrayTest() {
 	PersistentRBSTArrayTest(800, 12);
 }
 
+void RunPersistentFoldableRBSTArrayTest() {
+	PersistentFoldableRBSTArrayTest(0, 15);
+	PersistentFoldableRBSTArrayTest(10, 15);
+	PersistentFoldableRBSTArrayTest(200, 16);
+	PersistentFoldableRBSTArrayTest(800, 17);
+}
+
 void RunLazyRBSTArrayTest() {
 	LazyRBSTArrayTest(0, 20);
 	LazyRBSTArrayTest(500, 21);
@@ -665,11 +797,12 @@ void RunPersistentReversibleLazyRBSTArrayTest() {
 void RunAllTests() {
 	RunRBSTArrayTest();
 	RunFoldableRBSTArrayTest();
-	// RunReversibleLazyRBSTArrayTest();
+	RunReversibleLazyRBSTArrayTest();
 	RunPersistentRBSTArrayTest();
-	// RunLazyRBSTArrayTest();
-	// RunPersistentLazyRBSTArrayTest();
-	// RunPersistentReversibleLazyRBSTArrayTest();
+	RunPersistentFoldableRBSTArrayTest();
+	RunLazyRBSTArrayTest();
+	RunPersistentLazyRBSTArrayTest();
+	RunPersistentReversibleLazyRBSTArrayTest();
 }
 
 } // namespace Test;

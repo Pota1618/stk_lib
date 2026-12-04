@@ -4,6 +4,11 @@
 #include "../internal/BinaryTreeConcepts.hpp"
 #include "../Array/LazyBinaryTreeArray.hpp"
 
+// template <PersistentLazyBinaryTreeConcept Tree>
+// class PersistentLazyBinaryTreeArray : public LazyBinaryTreeArray<Tree> {
+	
+// };
+
 template <PersistentLazyBinaryTreeConcept Tree>
 class PersistentLazyBinaryTreeArray {
 public:
@@ -30,7 +35,7 @@ public:
 
 	PersistentLazyBinaryTreeArray() : root(nullptr) {}
 	explicit PersistentLazyBinaryTreeArray(node_ptr_type new_root) : root(new_root) {}
-	explicit PersistentLazyBinaryTreeArray(const vector<key_type>& vec) : root(nullptr) {
+	explicit PersistentLazyBinaryTreeArray(const std::vector<key_type>& vec) : root(nullptr) {
 		root = LazyBinaryTreeArray<Tree>(vec).get_root();
 	}
 	
@@ -45,32 +50,38 @@ public:
 	}
 	
 	PersistentLazyBinaryTreeArray reverse(int64_t l, int64_t r) const requires ReversibleBinaryTreeConcept<tree_type> {
-		tree.set_root(root);
+		tree.set_root(node_type::duplicate_node(root));
 		tree.reverse(l, r);
 		return PersistentLazyBinaryTreeArray(tree.get_root());
 	}
 	
 	PersistentLazyBinaryTreeArray apply(int64_t l, int64_t r, const lazy_type& f) const {
-		tree.set_root(root);
+		tree.set_root(node_type::duplicate_node(root));
 		tree.apply(l, r, f);
 		return PersistentLazyBinaryTreeArray(tree.get_root());
 	}
 	
 	key_type prod(int64_t l, int64_t r) const {
-		tree.set_root(root);
+		tree.set_root(node_type::duplicate_node(root));
 		return tree.prod(l, r);
 	}
 	
 	PersistentLazyBinaryTreeArray insert(int64_t idx, const key_type& x) const {
-		tree.set_root(root);
+		tree.set_root(node_type::duplicate_node(root));
 		tree.insert(idx, x);
 		return PersistentLazyBinaryTreeArray(tree.get_root());
 	}
 	
 	PersistentLazyBinaryTreeArray erase(int64_t idx) const {
-		tree.set_root(root);
+		tree.set_root(node_type::duplicate_node(root));
 		tree.erase(idx);
 		return PersistentLazyBinaryTreeArray(tree.get_root());
+	}
+	
+	PersistentLazyBinaryTreeArray set(int64_t idx, const key_type& x) const {
+		tree.set_root(node_type::duplicate_node(root));
+		tree.set(idx, x);
+		return PersistentBinaryTreeArray(tree.get_root());
 	}
 	
 	PersistentLazyBinaryTreeArray duplicate() const {

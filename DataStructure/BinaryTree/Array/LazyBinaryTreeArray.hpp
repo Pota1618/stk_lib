@@ -12,11 +12,9 @@ public:
 	using lazy_type = tree_type::lazy_type;
 	using node_type = tree_type::node_type;
 	using node_ptr_type = std::shared_ptr<typename tree_type::node_type>;
-private:
-	using Base::root;
 public:
 	LazyBinaryTreeArray() : Base() {}
-	explicit LazyBinaryTreeArray(node_ptr_type root) : Base(root) {}
+	explicit LazyBinaryTreeArray(node_ptr_type root) : Base(std::move(root)) {}
 	explicit LazyBinaryTreeArray(const std::vector<key_type>& vec) : Base(vec) {}
 
 	using Base::size;
@@ -25,26 +23,26 @@ public:
 		if(l == r) return;
 		assert(l < r && 0 <= l && l < size() && 0 < r && r <= size());
 		node_ptr_type nl, nm, nr;
-		std::tie(nl, nm) = tree_type::split(node_type::duplicate_node(root), l);
-		std::tie(nm, nr) = tree_type::split(node_type::duplicate_node(nm), r-l);
+		std::tie(nl, nm) = tree_type::split(this->root, l);
+		std::tie(nm, nr) = tree_type::split(nm, r-l);
 		
 		nm->map(node_type::lazy_monoid::e(), true);
 		
-		root = tree_type::merge(tree_type::merge(node_type::duplicate_node(nl), node_type::duplicate_node(nm)), node_type::duplicate_node(nr));
+		this->root = tree_type::merge(tree_type::merge(nl, nm), nr);
 	}
 	
 	void apply(int64_t l, int64_t r, const lazy_type& f) {
 		if(l >= r) return;
 		assert(0 <= l && l < size() && 0 < r && r <= size());
 		node_ptr_type nl, nm, nr;
-		std::tie(nl, nm) = tree_type::split(node_type::duplicate_node(root), l);
-		std::tie(nm, nr) = tree_type::split(node_type::duplicate_node(nm), r-l);
+		std::tie(nl, nm) = tree_type::split(this->root, l);
+		std::tie(nm, nr) = tree_type::split(nm, r-l);
 		
 		if constexpr (ReversibleBinaryTreeConcept<tree_type>) 
 			nm->map(f, false);
 		else
 			nm->map(f);
 		
-		root = tree_type::merge(tree_type::merge(node_type::duplicate_node(nl), node_type::duplicate_node(nm)), node_type::duplicate_node(nr));
+		this->root = tree_type::merge(tree_type::merge(nl, nm), nr);
 	}
 };

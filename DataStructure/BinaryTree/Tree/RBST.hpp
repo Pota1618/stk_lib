@@ -200,6 +200,8 @@ using ReversibleLazyRBST = LazyRandomizedBinarySearchTree<ReversibleLazyBinaryTr
 
 template <class T>
 using PersistentRBST = RandomizedBinarySearchTree<PersistentBinaryTreeNode<T>>;
+template <Monoid M>
+using PersistentFoldableRBST = RandomizedBinarySearchTree<PersistentFoldableBinaryTreeNode<M>>;
 template <MapMonoid MM>
 using PersistentLazyRBST = LazyRandomizedBinarySearchTree<PersistentLazyBinaryTreeNode<MM>>;
 template <MapMonoid MM>

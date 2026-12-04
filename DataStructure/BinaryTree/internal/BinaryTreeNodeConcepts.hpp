@@ -15,7 +15,6 @@ concept BinaryTreeNodeConcept = requires (
 	requires std::same_as<decltype(node.subtree_size), int64_t>;
 	{ Node::size(node_ptr) } -> std::same_as<int64_t>;
 	{ Node::enable_path_copying } -> std::convertible_to<bool>;
-	{ Node::duplicate_node(node_ptr) } -> std::same_as<decltype(node_ptr)>;
 	{ node.update() } -> std::same_as<void>;
 };
 
@@ -52,7 +51,11 @@ template <class Node>
 concept ReversibleLazyBinaryTreeNodeConcept = ReversibleBinaryTreeNodeConcept<Node> && LazyBinaryTreeNodeConcept<Node>;
 
 template <class Node>
-concept PathCopyingBinaryTreeNodeConcept = BinaryTreeNodeConcept<Node> && Node::enable_path_copying;
+concept PathCopyingBinaryTreeNodeConcept = 
+BinaryTreeNodeConcept<Node> && Node::enable_path_copying &&
+requires (Node::node_ptr_type node_ptr) {
+	{ Node::duplicate_node(node_ptr) } -> std::same_as<typename Node::node_ptr_type>; 
+};
 
 template <class Node>
 concept PersistentBinaryTreeNodeConcept = BinaryTreeNodeConcept<Node> && PathCopyingBinaryTreeNodeConcept<Node>;

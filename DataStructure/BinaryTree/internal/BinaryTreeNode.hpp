@@ -23,10 +23,6 @@ struct BinaryTreeNode {
 	
 	inline static int64_t size(node_ptr_type node) { return node ? node->subtree_size : 0; }
 	inline void update() { subtree_size = 1 + size(left) + size(right); }
-
-	inline static node_ptr_type duplicate_node(node_ptr_type node) {
-		return node;
-	}
 	
 	inline static node_ptr_type duplicate_node(node_ptr_type node) requires enable_path_copying {
 		return (node ? std::make_shared<node_type>(*node) : nullptr);
@@ -63,10 +59,6 @@ struct FoldableBinaryTreeNode {
 			)
 		);
 	}
-
-	inline static node_ptr_type duplicate_node(node_ptr_type node) {
-		return node;
-	}
 	
 	inline static node_ptr_type duplicate_node(node_ptr_type node) requires enable_path_copying {
 		return (node ? std::make_shared<node_type>(*node) : nullptr);
@@ -99,8 +91,8 @@ struct LazyBinaryTreeNode {
 		
 	void propagate() {
 		if constexpr (enable_path_copying) {
-			left = duplicate_node(left);
-			right = duplicate_node(right);
+			left = std::move(duplicate_node(left));
+			right = std::move(duplicate_node(right));
 		}
 		if(left) left->map(lazy);
 		if(right) right->map(lazy);
@@ -122,10 +114,6 @@ struct LazyBinaryTreeNode {
 				(left ? left->prod : key_monoid::e())
 			)
 		);
-	}
-	
-	inline static node_ptr_type duplicate_node(node_ptr_type node) {
-		return node;
 	}
 	
 	inline static node_ptr_type duplicate_node(node_ptr_type node) requires enable_path_copying {
@@ -203,10 +191,6 @@ struct ReversibleLazyBinaryTreeNode {
 			)
 		);
 		}
-	}
-	
-	inline static node_ptr_type duplicate_node(node_ptr_type node) {
-		return node;
 	}
 	
 	inline static node_ptr_type duplicate_node(node_ptr_type node) requires enable_path_copying {
