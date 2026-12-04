@@ -3,23 +3,23 @@
 #include <memory>
 
 #include "stk/Math/AlgebraicStructureConcepts.hpp"
-#include "BinaryTreeNodeConcepts.hpp"
+#include "../internal/BinaryTreeNodeConcepts.hpp"
 
 // standard BST node
 // Enable path copying for full persistency
 template <typename T, bool ENABLE_PATH_COPYING = false>
-struct BinaryTreeNode {
+struct RandomizedBinaryTreeNode {
 	using key_type = T;
-	using node_type = BinaryTreeNode;
+	using node_type = RandomizedBinaryTreeNode;
 	using node_ptr_type = std::shared_ptr<node_type>;
 	key_type key;
 	node_ptr_type left, right;
 	int64_t subtree_size;
 	static constexpr bool enable_path_copying = ENABLE_PATH_COPYING;
 	
-	constexpr BinaryTreeNode() : key(T()), left(nullptr), right(nullptr), subtree_size(0) {}
-	explicit BinaryTreeNode(const key_type& x) : key(x), left(nullptr), right(nullptr), subtree_size(1) {}
-	~BinaryTreeNode() = default;
+	constexpr RandomizedBinaryTreeNode() : key(T()), left(nullptr), right(nullptr), subtree_size(0) {}
+	explicit RandomizedBinaryTreeNode(const key_type& x) : key(x), left(nullptr), right(nullptr), subtree_size(1) {}
+	~RandomizedBinaryTreeNode() = default;
 	
 	inline static int64_t size(node_ptr_type node) { return node ? node->subtree_size : 0; }
 	inline void update() { subtree_size = 1 + size(left) + size(right); }
@@ -30,10 +30,10 @@ struct BinaryTreeNode {
 };
 
 template <Monoid M, bool ENABLE_PATH_COPYING = false>
-struct FoldableBinaryTreeNode {
+struct FoldableRandomizedBinaryTreeNode {
 	using key_monoid = M;
 	using key_type = M::value_type;
-	using node_type = FoldableBinaryTreeNode;
+	using node_type = FoldableRandomizedBinaryTreeNode;
 	using node_ptr_type = std::shared_ptr<node_type>;
 	key_type key;
 	key_type prod;
@@ -41,12 +41,12 @@ struct FoldableBinaryTreeNode {
 	int64_t subtree_size;
 	static constexpr bool enable_path_copying = ENABLE_PATH_COPYING;
 	
-	constexpr FoldableBinaryTreeNode() : 
+	constexpr FoldableRandomizedBinaryTreeNode() : 
 		key(key_monoid::e()), prod(key_monoid::e()),
 		left(nullptr), right(nullptr), subtree_size(0) {}
-	explicit FoldableBinaryTreeNode(const key_type& x) :
+	explicit FoldableRandomizedBinaryTreeNode(const key_type& x) :
 		key(x), prod(x), left(nullptr), right(nullptr), subtree_size(1) {}
-	~FoldableBinaryTreeNode() = default;
+	~FoldableRandomizedBinaryTreeNode() = default;
 	
 	inline static int64_t size(node_ptr_type node) { return node ? node->subtree_size : 0; }
 	inline void update() { 
@@ -66,8 +66,8 @@ struct FoldableBinaryTreeNode {
 };
 
 template <MapMonoid MM, bool ENABLE_PATH_COPYING = false>
-struct LazyBinaryTreeNode {
-	using node_type = LazyBinaryTreeNode;
+struct LazyRandomizedBinaryTreeNode {
+	using node_type = LazyRandomizedBinaryTreeNode;
 	using node_ptr_type = std::shared_ptr<node_type>;
 	using key_monoid = MM::data_monoid;
 	using lazy_monoid = MM::lazy_monoid;
@@ -82,10 +82,10 @@ struct LazyBinaryTreeNode {
 	key_type key, prod;
 	lazy_type lazy;
 	
-	LazyBinaryTreeNode() : 
+	LazyRandomizedBinaryTreeNode() : 
 		left(nullptr), right(nullptr), subtree_size(1),
 		key(key_monoid::e()), prod(key_monoid::e()), lazy(lazy_monoid::e()) {}
-	explicit LazyBinaryTreeNode(const key_type& x) : 
+	explicit LazyRandomizedBinaryTreeNode(const key_type& x) : 
 		left(nullptr), right(nullptr), subtree_size(1),
 		key(x), prod(x), lazy(lazy_monoid::e()) {}
 		
@@ -124,8 +124,8 @@ struct LazyBinaryTreeNode {
 };
 
 template <MapMonoid MM, bool ENABLE_PATH_COPYING = false>
-struct ReversibleLazyBinaryTreeNode {
-	using node_type = ReversibleLazyBinaryTreeNode;
+struct ReversibleLazyRandomizedBinaryTreeNode {
+	using node_type = ReversibleLazyRandomizedBinaryTreeNode;
 	using node_ptr_type = std::shared_ptr<node_type>;
 	using key_monoid = MM::data_monoid;
 	using lazy_monoid = MM::lazy_monoid;
@@ -141,10 +141,10 @@ struct ReversibleLazyBinaryTreeNode {
 	key_type key, prod, prod_rev;
 	lazy_type lazy;
 	
-	constexpr ReversibleLazyBinaryTreeNode() : 
+	constexpr ReversibleLazyRandomizedBinaryTreeNode() : 
 		left(nullptr), right(nullptr), subtree_size(1), rev(false),
 		key(key_monoid::e()), prod(key_monoid::e()), prod_rev(key_monoid::e()), lazy(lazy_monoid::e()) {}
-	explicit ReversibleLazyBinaryTreeNode(const key_type& x) : 
+	explicit ReversibleLazyRandomizedBinaryTreeNode(const key_type& x) : 
 		left(nullptr), right(nullptr), subtree_size(1), rev(false),
 		key(x), prod(x), prod_rev(x), lazy(lazy_monoid::e()) {}
 		
@@ -201,13 +201,13 @@ struct ReversibleLazyBinaryTreeNode {
 };
 
 template <class T>
-using PersistentBinaryTreeNode = BinaryTreeNode<T, true>;
+using PersistentRandomizedBinaryTreeNode = RandomizedBinaryTreeNode<T, true>;
 template <Monoid M>
-using PersistentFoldableBinaryTreeNode = FoldableBinaryTreeNode<M, true>;
+using PersistentFoldableRandomizedBinaryTreeNode = FoldableRandomizedBinaryTreeNode<M, true>;
 template <MapMonoid MM>
-using PersistentLazyBinaryTreeNode = LazyBinaryTreeNode<MM, true>;
+using PersistentLazyRandomizedBinaryTreeNode = LazyRandomizedBinaryTreeNode<MM, true>;
 template <MapMonoid MM>
-using PersistentReversibleLazyBinaryTreeNode = ReversibleLazyBinaryTreeNode<MM, true>;
+using PersistentReversibleLazyRandomizedBinaryTreeNode = ReversibleLazyRandomizedBinaryTreeNode<MM, true>;
 
 
 

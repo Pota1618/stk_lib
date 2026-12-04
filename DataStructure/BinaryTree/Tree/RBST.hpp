@@ -4,7 +4,7 @@
 #include <memory>
 #include <cstdint>
 
-#include "../internal/BinaryTreeNodeConcepts.hpp"
+#include "RBSTNodes.hpp"
 
 template <BinaryTreeNodeConcept Node>
 class RandomizedBinarySearchTree {
@@ -186,26 +186,26 @@ public:
 	}
 };
 
-#include "../internal/BinaryTreeNode.hpp"
+#include "RBSTNodes.hpp"
 #include "stk/Math/AlgebraicStructureConcepts.hpp"
 
 template <class T>
-using RBST = RandomizedBinarySearchTree<BinaryTreeNode<T>>;
+using RBST = RandomizedBinarySearchTree<RandomizedBinaryTreeNode<T>>;
 template <Monoid M>
-using FoldableRBST = RandomizedBinarySearchTree<FoldableBinaryTreeNode<M>>;
+using FoldableRBST = RandomizedBinarySearchTree<FoldableRandomizedBinaryTreeNode<M>>;
 template <MapMonoid MM>
-using LazyRBST = LazyRandomizedBinarySearchTree<LazyBinaryTreeNode<MM>>;
+using LazyRBST = LazyRandomizedBinarySearchTree<LazyRandomizedBinaryTreeNode<MM>>;
 template <MapMonoid MM>
-using ReversibleLazyRBST = LazyRandomizedBinarySearchTree<ReversibleLazyBinaryTreeNode<MM>>;
+using ReversibleLazyRBST = LazyRandomizedBinarySearchTree<ReversibleLazyRandomizedBinaryTreeNode<MM>>;
 
 template <class T>
-using PersistentRBST = RandomizedBinarySearchTree<PersistentBinaryTreeNode<T>>;
+using PersistentRBST = RandomizedBinarySearchTree<PersistentRandomizedBinaryTreeNode<T>>;
 template <Monoid M>
-using PersistentFoldableRBST = RandomizedBinarySearchTree<PersistentFoldableBinaryTreeNode<M>>;
+using PersistentFoldableRBST = RandomizedBinarySearchTree<PersistentFoldableRandomizedBinaryTreeNode<M>>;
 template <MapMonoid MM>
-using PersistentLazyRBST = LazyRandomizedBinarySearchTree<PersistentLazyBinaryTreeNode<MM>>;
+using PersistentLazyRBST = LazyRandomizedBinarySearchTree<PersistentLazyRandomizedBinaryTreeNode<MM>>;
 template <MapMonoid MM>
-using PersistentReversibleLazyRBST = LazyRandomizedBinarySearchTree<PersistentReversibleLazyBinaryTreeNode<MM>>;
+using PersistentReversibleLazyRBST = LazyRandomizedBinarySearchTree<PersistentReversibleLazyRandomizedBinaryTreeNode<MM>>;
 
 template <class K, class V>
 using MapRBST = RandomizedBinarySearchTree<BinaryTreeMapNode<K, V>>;

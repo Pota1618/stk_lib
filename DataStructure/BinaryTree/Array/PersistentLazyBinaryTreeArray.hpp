@@ -4,11 +4,6 @@
 #include "../internal/BinaryTreeConcepts.hpp"
 #include "../Array/LazyBinaryTreeArray.hpp"
 
-// template <PersistentLazyBinaryTreeConcept Tree>
-// class PersistentLazyBinaryTreeArray : public LazyBinaryTreeArray<Tree> {
-	
-// };
-
 template <PersistentLazyBinaryTreeConcept Tree>
 class PersistentLazyBinaryTreeArray {
 public:
