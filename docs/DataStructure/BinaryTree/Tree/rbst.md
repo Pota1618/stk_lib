@@ -1,0 +1,1 @@
+# Randomized Binary Search Tree, 乱択二分探索木

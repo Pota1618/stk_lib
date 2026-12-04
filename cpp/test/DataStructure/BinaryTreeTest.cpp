@@ -1,4 +1,4 @@
-#include "stk/Test/RandomGenerator.hpp"
+#include "test/common/RandomGenerator.hpp"
 #include "stk/DataStructure/BinaryTree/Tree/RBST.hpp"
 #include "stk/Math/ModInt.hpp"
 #include "stk/Math/AlgebraicStructures.hpp"
