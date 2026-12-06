@@ -4,15 +4,16 @@
 #include <memory>
 #include <cstdint>
 
-#include "RBSTNodes.hpp"
+#include "randomized_tree_nodes.hpp"
+#include "stk/Math/AlgebraicStructureConcepts.hpp"
 
-template <BinaryTreeNodeConcept Node>
-class RandomizedBinarySearchTree {
+namespace stk {
+
+template <binary_tree_node_concept Node>
+class basic_randomized_binary_search_tree {
 public:
-	using key_type = Node::key_type;
 	using node_type = Node;
 	using node_ptr_type = std::shared_ptr<node_type>;
-	
 public:
 	static uint64_t xor_shift() {
 		static uint64_t x = 123456789, y = 362436069, z = 521288629, w = 88675123;
@@ -102,12 +103,10 @@ public:
 	}
 };
 
-template <LazyBinaryTreeNodeConcept Node>
-class LazyRandomizedBinarySearchTree {
+template <lazy_binary_tree_node_concept Node>
+class basic_lazy_randomized_binary_search_tree {
 public:
 	using node_type = Node;
-	using key_type = Node::key_type;
-	using lazy_type = Node::lazy_type;
 	using node_ptr_type = std::shared_ptr<node_type>;
 public:
 	static uint64_t xor_shift() {
@@ -186,26 +185,22 @@ public:
 	}
 };
 
-#include "RBSTNodes.hpp"
-#include "stk/Math/AlgebraicStructureConcepts.hpp"
+template <class T>
+using randomized_binary_search_tree = basic_randomized_binary_search_tree<randomized_binary_search_tree_node<T>>;
+template <Monoid M>
+using foldable_binary_search_tree = basic_randomized_binary_search_tree<foldable_randomized_binary_search_tree_node<M>>;
+template <MapMonoid MM>
+using lazy_binary_search_tree = basic_lazy_randomized_binary_search_tree<lazy_randomized_binary_search_tree_node<MM>>;
+template <MapMonoid MM>
+using reversible_lazy_binary_search_tree = basic_lazy_randomized_binary_search_tree<reversible_randomized_binary_search_tree_node<MM>>;
 
 template <class T>
-using RBST = RandomizedBinarySearchTree<RandomizedBinaryTreeNode<T>>;
+using persistent_randomized_binary_search_tree = basic_randomized_binary_search_tree<persistent_randomized_binary_search_tree_node<T>>;
 template <Monoid M>
-using FoldableRBST = RandomizedBinarySearchTree<FoldableRandomizedBinaryTreeNode<M>>;
+using persistent_foldable_randomized_binary_search_tree = basic_randomized_binary_search_tree<persistent_foldable_randomized_binary_search_tree_node<M>>;
 template <MapMonoid MM>
-using LazyRBST = LazyRandomizedBinarySearchTree<LazyRandomizedBinaryTreeNode<MM>>;
+using persistent_lazy_randomized_binary_search_tree = basic_lazy_randomized_binary_search_tree<persistent_lazy_randomized_binary_search_tree_node<MM>>;
 template <MapMonoid MM>
-using ReversibleLazyRBST = LazyRandomizedBinarySearchTree<ReversibleLazyRandomizedBinaryTreeNode<MM>>;
+using persistent_reversible_lazy_randomized_binary_search_tree = basic_lazy_randomized_binary_search_tree<persistent_reversible_randomized_binary_search_tree_node<MM>>;
 
-template <class T>
-using PersistentRBST = RandomizedBinarySearchTree<PersistentRandomizedBinaryTreeNode<T>>;
-template <Monoid M>
-using PersistentFoldableRBST = RandomizedBinarySearchTree<PersistentFoldableRandomizedBinaryTreeNode<M>>;
-template <MapMonoid MM>
-using PersistentLazyRBST = LazyRandomizedBinarySearchTree<PersistentLazyRandomizedBinaryTreeNode<MM>>;
-template <MapMonoid MM>
-using PersistentReversibleLazyRBST = LazyRandomizedBinarySearchTree<PersistentReversibleLazyRandomizedBinaryTreeNode<MM>>;
-
-template <class K, class V>
-using MapRBST = RandomizedBinarySearchTree<BinaryTreeMapNode<K, V>>;
+} // namespace stk

@@ -1,6 +1,6 @@
 #include "BinaryTreeConcepts.hpp"
 
-template <LazyBinaryTreeConcept Tree>
+template <lazy_binary_tree_concept Tree>
 class PersistentBinaryTreeSet {
 public:
     using tree_type = Tree;

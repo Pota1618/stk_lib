@@ -2,23 +2,25 @@
 
 #include <cassert>
 
-#include "../internal/BinaryTreeConcepts.hpp"
+#include "../internal/binary_tree_concepts.hpp"
 
-template <BinaryTreeConcept Tree>
-class BinaryTreeArray {
+namespace stk {
+
+template <binary_tree_concept Tree>
+class binary_tree_array {
 public:
     using tree_type = Tree;
-    using key_type = tree_type::key_type;
     using node_type = tree_type::node_type;
     using node_ptr_type = tree_type::node_ptr_type;
+    using key_type = node_type::key_type;
 protected:
     node_ptr_type root;
 public:
     struct Iterator {
 		int64_t idx;
-		const BinaryTreeArray* ptr;
+		const binary_tree_array* ptr;
 		
-		Iterator(int64_t _idx, const BinaryTreeArray* _ptr) : idx(_idx), ptr(_ptr) {}
+		Iterator(int64_t _idx, const binary_tree_array* _ptr) : idx(_idx), ptr(_ptr) {}
 		bool operator==(const Iterator& other) const { return idx == other.idx && ptr == other.ptr; }
 		bool operator!=(const Iterator& other) const { return !(*this==other); }
 		void operator++() { assert(idx < node_type::size(ptr->root)); ++idx; }
@@ -26,9 +28,9 @@ public:
 		key_type operator*() const { return ptr->get(idx); }
 	};
     
-    BinaryTreeArray() : root(nullptr) {}
-    explicit BinaryTreeArray(node_ptr_type root) : root(root) {}
-    explicit BinaryTreeArray(const std::vector<key_type>& vec) : root(nullptr) {
+    binary_tree_array() : root(nullptr) {}
+    explicit binary_tree_array(node_ptr_type root) : root(root) {}
+    explicit binary_tree_array(const std::vector<key_type>& vec) : root(nullptr) {
         root = build(vec, 0, (int64_t)vec.size());
     }
     
@@ -69,7 +71,7 @@ public:
         root = tree_type::merge(nl, tree_type::merge(std::make_shared<node_type>(x), nr));
     }
     
-    key_type prod(int64_t l, int64_t r) requires FoldableBinaryTreeConcept<tree_type> {
+    key_type prod(int64_t l, int64_t r) requires foldable_binary_tree_concept<tree_type> {
         if(l >= r) return node_type::key_monoid::e();
 		assert(0 <= l && l < size() && 0 < r && r <= size());
 		node_ptr_type nl, nm, nr;
@@ -91,3 +93,5 @@ private:
         return new_root;
     }
 };
+
+} // namespace stk

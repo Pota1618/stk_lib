@@ -3,8 +3,10 @@
 #include <functional>
 #include <memory>
 
+namespace stk {
+
 template <class Node>
-concept BinaryTreeNodeConcept = requires (
+concept binary_tree_node_concept = requires (
 	Node::node_type node, 
 	Node::node_ptr_type node_ptr, 
 	typename Node::key_type key_type 
@@ -19,11 +21,18 @@ concept BinaryTreeNodeConcept = requires (
 };
 
 template <class Node>
-concept ReversibleBinaryTreeNodeConcept = BinaryTreeNodeConcept<Node> &&
-requires (Node node) { requires std::same_as<decltype(node.rev), bool>; };
+concept reversible_binary_tree_node_concept = binary_tree_node_concept<Node> &&
+requires (Node node) { 
+	requires std::same_as<decltype(node.rev), bool>;
+	{ Node::is_key_monoid_commutative } -> std::convertible_to<bool>;
+	requires ( 
+		Node::is_key_monoid_commutative != 
+		requires (Node node) { node.prod_rev; }
+	);
+};
 
 template <class Node>
-concept FoldableBinaryTreeNodeConcept = BinaryTreeNodeConcept<Node> && 
+concept foldable_binary_tree_node_concept = binary_tree_node_concept<Node> && 
 requires (
 	Node::node_type node,
 	typename Node::key_monoid key_monoid,
@@ -33,7 +42,7 @@ requires (
 };
 
 template <class Node>
-concept LazyBinaryTreeNodeConcept = FoldableBinaryTreeNodeConcept<Node> &&
+concept lazy_binary_tree_node_concept = foldable_binary_tree_node_concept<Node> &&
 requires (
 	Node::node_type node,
 	typename Node::lazy_monoid lazy_monoid,
@@ -48,23 +57,10 @@ requires (
 };
 
 template <class Node>
-concept ReversibleLazyBinaryTreeNodeConcept = ReversibleBinaryTreeNodeConcept<Node> && LazyBinaryTreeNodeConcept<Node>;
-
-template <class Node>
-concept PathCopyingBinaryTreeNodeConcept = 
-BinaryTreeNodeConcept<Node> && Node::enable_path_copying &&
+concept path_copying_binary_tree_node_concept = 
+binary_tree_node_concept<Node> && Node::enable_path_copying &&
 requires (Node::node_ptr_type node_ptr) {
 	{ Node::duplicate_node(node_ptr) } -> std::same_as<typename Node::node_ptr_type>; 
 };
 
-template <class Node>
-concept PersistentBinaryTreeNodeConcept = BinaryTreeNodeConcept<Node> && PathCopyingBinaryTreeNodeConcept<Node>;
-
-template <class Node>
-concept PersistentFoldableBinaryTreeNodeConcept = FoldableBinaryTreeNodeConcept<Node> && PathCopyingBinaryTreeNodeConcept<Node>;
-
-template <class Node>
-concept PersistentLazyBinaryTreeNodeConcept = LazyBinaryTreeNodeConcept<Node> && PathCopyingBinaryTreeNodeConcept<Node>;
-
-template <class Node>
-concept PersistentReversibleLazyBinaryTreeNodeConcept = ReversibleLazyBinaryTreeNodeConcept<Node> && PathCopyingBinaryTreeNodeConcept<Node>;
+} // namespace stk

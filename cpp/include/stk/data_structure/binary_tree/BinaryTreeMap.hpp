@@ -3,7 +3,7 @@
 #include <functional>
 #include "BinaryTreeSet.hpp"
 
-template <BinaryTreeConcept Tree>
+template <binary_tree_concept Tree>
 class BinaryTreeMap {
 private:
 	using key_type = BinaryTreeSet<Tree>::node_type::key_type;

@@ -2,6 +2,8 @@
 
 色々なアルゴリズムやデータ構造を集めたヘッダーオンリーライブラリ。
 
+## ディレクトリ構成
+
 ```txt
 repo-root/
 ├── cpp/
@@ -21,3 +23,71 @@ repo-root/
 │   └── tools/               # 展開スクリプト（bundle / 単一ファイル化）やビルド補助（任意）
 └── docs/                    # 設計メモ・使い方・計算量まとめ
 ```
+
+```txt
+stk/
+├── cpp/
+│   ├── include/
+│   └── tests/
+├── rust/
+│   ├── src/
+│   └── tests/
+└── docs/
+    ├── index.md
+    ├── theory/
+    │   ├── algebra/
+    │   │   └── monoid.md
+    │   └── data_structure/
+    │       ├── segment_tree.md
+    │       └── randomized_binary_search_tree.md
+    ├── cpp/
+    │   ├── index.md
+    │   └── data_structure/
+    │       ├── segment_tree.md
+    │       └── randomized_binary_search_tree.md
+    └── rust/
+        ├── index.md
+        └── data_structure/
+            ├── segment_tree.md
+            └── randomized_binary_search_tree.md
+```
+
+## 基本的な命名規則
+
+|対象|命名規則|例|
+|-|-|-|
+|ファイル名|snake_case.hpp|segment_tree.hpp|
+|ディレクトリ名|snake_case|data_structure/|
+|名前空間|snake_case|mylib::detail|
+|クラス・構造体|snake_case|segment_tree|
+|関数|snake_case|binary_search|
+|メンバ関数|snake_case|push_back|
+|メンバ変数|snake_case_|size_, data_|
+|ローカル変数|snake_case|node_count|
+|型エイリアス|snake_case|value_type|
+|型変換 trait|接尾辞 _t|conditional_member_t|
+|変数テンプレート|接尾辞 _v|is_monoid_v|
+|concept|snake_case|monoid|
+|テンプレート型引数|PascalCase または大文字|Value, T|
+|非型テンプレート引数|PascalCase または大文字|Enabled, N|
+|定数|snake_case|dynamic_extent|
+|マクロ|UPPER_SNAKE_CASE|MYLIB_ASSERT|
+
+## そのうち考えていく変数の命名規則
+
+|命名|意味|例|
+|-|-|-|
+|is_*|性質の判定|is_monoid|
+|has_*|機能・要素の有無|has_inverse|
+|make_*|生成・変換|make_unsigned|
+|to_*|値の変換|to_index|
+|get_*|要素・情報の取得|get_parent|
+|as_*|別の表現として扱う|as_view|
+|basic_*|汎用的な基底となる実装。これは公開する|basic_segment_tree|
+|*_t|メタ関数の結果型|conditional_member_t|
+|*_v|trait などの結果値|is_monoid_v|
+|*_type|関連型|value_type|
+|*_tag|タグディスパッチ用の型|lazy_tag|
+|*_impl|内部実装|segment_tree_impl|
+|*_unchecked|事前条件を検査しない処理|get_unchecked|
+|*_fn|関数オブジェクトの型|chmin_fn|

@@ -4,7 +4,7 @@
 #include <memory>
 #include "BinaryTreeConcepts.hpp"
 
-template <BinaryTreeConcept Tree>
+template <binary_tree_concept Tree>
 class BinaryTreeSet {
 public:
 	using tree_type = Tree;
