@@ -25,7 +25,7 @@ void RBSTArrayTest(const int N, const uint64_t seed) {
 	
 	RandomNumberGenerator rng(seed);
 	using u64 = unsigned long long;
-	using Array = stk::binary_tree_array<stk::randomized_binary_search_tree<u64>>;
+	using Array = stk::binary_tree_array<stk::randomized_tree<u64>>;
 	Array A;
 	
 	static_assert(!HasProd<Array>);

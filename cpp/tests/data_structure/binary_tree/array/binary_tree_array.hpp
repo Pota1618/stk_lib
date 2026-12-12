@@ -20,17 +20,17 @@ void test_random_array_operations(const int N, const std::uint64_t seed) {
 	Context context(seed);
 	for(int i = 0; i < N; ++i) {
 		query_insert q{i, context.key_gen(context.rng)};
-		execute<Array, naive_array<T>, Context>(A, B, q);
+		q.execute(A, B, context);
 	}
 	
-	using query_generator_type = variant_query_generator<
+	using query_generator_type = variant_query<
 		query_insert<T>, 
 		query_erase, 
 		query_set<T>, 
 		query_get
 	>;
 	static_assert(
-		query_generator_concept<
+		query_concept<
 			query_generator_type,
 			array_test_context<T>,
 			array_test_state
@@ -42,9 +42,11 @@ void test_random_array_operations(const int N, const std::uint64_t seed) {
 	for(int i = 0; i < 10000; ++i) {
 		array_test_state state{A.size()};
 		auto query = qgen.generate(context, state);
-		std::visit([&](const auto& q) {
-			execute<Array, naive_array<T>, Context>(A, B, q);
-		}, query);
+		query.execute(A, B, context);
+	}
+	
+	for(const auto& [k, v] : context.cnt) {
+		printf("%-8s %d\n", k.c_str(), v);
 	}
 	
 	std::cout << "OK\n";

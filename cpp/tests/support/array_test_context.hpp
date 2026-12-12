@@ -3,12 +3,15 @@
 #include "stk/Math/AlgebraicStructureConcepts.hpp"
 #include "tests/support/value_generator.hpp"
 
+#include <map>
+
 namespace stk::test {
 	
 template <class Key>
 struct array_test_context {
 	random_generator rng;
 	value_generator<Key> key_gen;
+	std::map<std::string, int> cnt;
 	array_test_context(std::uint64_t seed) : rng(seed) {}
 };
 

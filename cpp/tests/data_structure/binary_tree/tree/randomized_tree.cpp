@@ -6,7 +6,7 @@
 
 int main() {
 	using MM = RangeAffineRangeSum<ModInt998244353>;
-	using Tree = stk::randomized_binary_search_tree<int>;
+	using Tree = stk::randomized_tree<int>;
 	using LazyTree = stk::lazy_binary_search_tree<MM>;
 	stk::test::test_binary_tree_array<Tree>();
 	stk::test::test_lazy_binary_tree_array<LazyTree, MM>();

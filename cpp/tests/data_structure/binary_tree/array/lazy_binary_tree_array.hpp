@@ -19,10 +19,10 @@ void test_random_lazy_array_operations(const int N, const std::uint64_t seed) {
 	Context context(seed);
 	for(int i = 0; i < N; ++i) {
 		query_insert q{i, context.key_gen(context.rng)};
-		execute<Array, naive_array<key_type>, Context>(A, B, q);
+		q.execute(A, B, context);
 	}
 	
-	using query_generator_type = variant_query_generator<
+	using query_generator_type = variant_query<
 		query_insert<key_type>, 
 		query_erase, 
 		query_set<key_type>, 
@@ -36,9 +36,11 @@ void test_random_lazy_array_operations(const int N, const std::uint64_t seed) {
 	for(int i = 0; i < 10000; ++i) {
 		array_test_state state{A.size()};
 		auto query = qgen.generate(context, state);
-		std::visit([&](const auto& q) {
-			execute<Array, naive_array<key_type>, Context>(A, B, q);
-		}, query);
+		query.execute(A, B, context);
+	}
+	
+	for(const auto& [k, v] : context.cnt) {
+		printf("%-8s %d\n", k.c_str(), v);
 	}
 	
 	std::cout << "OK\n";
