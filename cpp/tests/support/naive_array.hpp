@@ -1,0 +1,58 @@
+#pragma once
+
+#include <algorithm>
+#include <vector>
+#include <cstddef>
+
+namespace stk::test {
+
+template<class T>
+class naive_array {
+    std::vector<T> data_;
+
+public:
+    using value_type = T;
+    using size_type = std::size_t;
+
+    naive_array() = default;
+
+    explicit naive_array(size_type n, const T& value = T{})
+        : data_(n, value) {}
+
+    explicit naive_array(const std::vector<T>& data)
+        : data_(data) {}
+
+    size_type size() const {
+        return data_.size();
+    }
+
+    bool empty() const {
+        return data_.empty();
+    }
+
+    T get(size_type i) const {
+        return data_.at(i);
+    }
+
+    void set(size_type i, const T& value) {
+        data_.at(i) = value;
+    }
+
+    void insert(size_type i, const T& value) {
+        data_.insert(data_.begin() + i, value);
+    }
+
+    void erase(size_type i) {
+        data_.erase(data_.begin() + i);
+    }
+
+    void reverse(size_type l, size_type r) {
+        std::reverse(data_.begin() + l, data_.begin() + r);
+    }
+
+    const std::vector<T>& data() const {
+        return data_;
+    }
+};
+
+} // namespace stk::test
