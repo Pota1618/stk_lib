@@ -1,6 +1,6 @@
 #pragma once
 
-#include "stk/Math/AlgebraicStructureConcepts.hpp"
+#include "stk/math/algebraic_structure_concepts.hpp"
 #include "tests/support/value_generator.hpp"
 
 #include <map>
@@ -27,7 +27,7 @@ struct persistent_array_state {
     std::int64_t time;
 };
 
-template <MapMonoid MM>
+template <map_monoid_concept MM>
 struct lazy_array_context : public array_context<typename MM::data_monoid::value_type> {
 	using map_monoid = MM;
 	using data_monoid = MM::data_monoid;

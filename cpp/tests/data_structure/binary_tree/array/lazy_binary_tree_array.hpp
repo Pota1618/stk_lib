@@ -6,7 +6,7 @@
 
 namespace stk::test {
 
-template <class Array, MapMonoid MM>
+template <class Array, map_monoid_concept MM>
 void test_random_lazy_array_operations(const int N, const std::uint64_t seed) {
 	using key_type = Array::key_type;
 	using lazy_type = Array::lazy_type;
@@ -45,7 +45,7 @@ void test_random_lazy_array_operations(const int N, const std::uint64_t seed) {
 	std::cout << "OK\n";
 }
 
-template <lazy_binary_tree_concept Tree, MapMonoid MM>
+template <lazy_binary_tree_concept Tree, map_monoid_concept MM>
 void test_lazy_binary_tree_array() {
 	using Array = lazy_binary_tree_array<Tree>;
 	test_random_lazy_array_operations<Array, MM>(0, 123);

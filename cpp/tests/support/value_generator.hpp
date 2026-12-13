@@ -1,7 +1,7 @@
 #pragma once
 
 #include "tests/support/random.hpp"
-#include "stk/Math/ModInt.hpp"
+#include "stk/math/modint.hpp"
 
 // gen(rng) で生成できるよう統一する
 
@@ -17,8 +17,8 @@ struct value_generator {
 };
 
 template <>
-struct value_generator<ModInt998244353> {
-	using value_type = ModInt998244353;
+struct value_generator<modint998244353> {
+	using value_type = modint998244353;
 	int64_t l, r;
 	value_type operator()(random_generator& rng) const {
 		return value_type::raw(rng.integer<std::int64_t>(0, value_type::mod()));

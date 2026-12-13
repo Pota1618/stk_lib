@@ -5,7 +5,6 @@
 #include <cstdint>
 
 #include "randomized_tree_nodes.hpp"
-#include "stk/Math/AlgebraicStructureConcepts.hpp"
 
 namespace stk {
 
@@ -187,20 +186,20 @@ public:
 
 template <class T>
 using randomized_tree = basic_randomized_tree<randomized_tree_node<T>>;
-template <Monoid M>
+template <monoid_concept M>
 using foldable_randomized_tree = basic_randomized_tree<foldable_randomized_tree_node<M>>;
-template <MapMonoid MM>
+template <map_monoid_concept MM>
 using lazy_randomized_tree = basic_lazy_randomized_tree<lazy_randomized_tree_node<MM>>;
-template <MapMonoid MM>
+template <map_monoid_concept MM>
 using reversible_lazy_randomized_tree = basic_lazy_randomized_tree<reversible_randomized_tree_node<MM>>;
 
 template <class T>
 using persistent_randomized_tree = basic_randomized_tree<persistent_randomized_tree_node<T>>;
-template <Monoid M>
+template <monoid_concept M>
 using persistent_foldable_randomized_tree = basic_randomized_tree<persistent_foldable_randomized_tree_node<M>>;
-template <MapMonoid MM>
+template <map_monoid_concept MM>
 using persistent_lazy_randomized_tree = basic_lazy_randomized_tree<persistent_lazy_randomized_tree_node<MM>>;
-template <MapMonoid MM>
+template <map_monoid_concept MM>
 using persistent_reversible_lazy_randomized_tree = basic_lazy_randomized_tree<persistent_reversible_randomized_tree_node<MM>>;
 
 } // namespace stk

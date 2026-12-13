@@ -6,7 +6,7 @@
 #include "stk/Math/Monoid.hpp"
 
 // 抽象化永続遅延評価疎線段樹 (Persistent Sparse Lazy Segment Tree)
-template <MapMonoid MM, size_t D = 30>
+template <map_monoid_concept MM, size_t D = 30>
 class SparsePersistentLazySegTree {
 private:
 	using data_type = MM::data_monoid::value_type;
@@ -148,7 +148,7 @@ private:
 https://judge.yosupo.jp/problem/persistent_range_affine_range_sum
 
 template <class M>
-concept Monoid = requires { 
+concept monoid_concept = requires { 
 	typename M::value_type;
     { M::e() } -> std::same_as<typename M::value_type>;
     { M::op(std::declval<typename M::value_type>(), std::declval<typename M::value_type>()) } 
@@ -157,7 +157,7 @@ concept Monoid = requires {
 
 constexpr int64_t MOD = 998244353;
 template <typename T = int64_t>
-struct AddMonoid {
+struct add_monoid {
 	using value_type = T;
 	static constexpr bool commutative = true;
 	static T e() { return 0; }
@@ -165,7 +165,7 @@ struct AddMonoid {
 };
 
 template <typename T>
-struct AffineMonoid {
+struct affine_monoid {
 	using value_type = std::pair<T, T>;
 	static value_type e() { return std::make_pair(1, 0); }
 	static value_type op(const value_type& g, const value_type& f) {
@@ -177,7 +177,7 @@ struct AffineMonoid {
 };
 
 template <class MM>
-concept MapMonoid = Monoid<typename MM::data_monoid> && Monoid<typename MM::lazy_monoid> && 
+concept map_monoid_concept = monoid_concept<typename MM::data_monoid> && monoid_concept<typename MM::lazy_monoid> && 
 requires(typename MM::data_monoid::value_type x, typename MM::lazy_monoid::value_type f) {
 	// The mapping function defines how the LazyMonoid acts on the DataMonoid
 	{ MM::mapping(f, x) } -> std::same_as<decltype(x)>;
@@ -185,9 +185,9 @@ requires(typename MM::data_monoid::value_type x, typename MM::lazy_monoid::value
 };
 
 template <typename T>
-struct RangeAffineRangeSum {
-	using data_monoid = AddMonoid<T>;
-	using lazy_monoid = AffineMonoid<T>;
+struct range_affine_range_sum {
+	using data_monoid = add_monoid<T>;
+	using lazy_monoid = affine_monoid<T>;
 	static data_monoid::value_type mapping(lazy_monoid::value_type f, data_monoid::value_type x) {
 		return (f.first * x + f.second) % MOD;
 	}
@@ -205,7 +205,7 @@ int main() {
 	int N, Q; cin >> N >> Q;
 	vector<int64_t> A(N);
 	for(int i = 0; i < N; ++i) cin >> A[i];
-	using LazySegTreeType = SparsePersistentLazySegTree<RangeAffineRangeSum<int64_t>, 18>;
+	using LazySegTreeType = SparsePersistentLazySegTree<range_affine_range_sum<int64_t>, 18>;
 	LazySegTreeType seg(A);
 	
 	unordered_map<int, LazySegTreeType> segs;

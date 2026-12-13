@@ -5,7 +5,7 @@
 
 #include "stk/Math/Monoid.hpp"
 
-template <Monoid M, size_t D = 30>
+template <monoid_concept M, size_t D = 30>
 class PersistentSegTree {
 private:
 	struct Node;

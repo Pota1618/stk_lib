@@ -10,7 +10,7 @@
 #endif
 
 #if defined(__SIZEOF_INT128__)
-    #define SKT_HAS_INT128 1
+    #define STK_HAS_INT128 1
 #else
     #define STK_HAS_INT128 0
 #endif

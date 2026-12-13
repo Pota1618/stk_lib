@@ -6,14 +6,14 @@
 #include <cassert>
 #include <algorithm>
 
-#include "../Math/Convolution.hpp"
+#include "../math/Convolution.hpp"
 
 class BigInt {
 private:
 	int sign;
 	std::vector<int> digits;
 
-	using mint = ModInt998244353;
+	using mint = modint998244353;
 	static NTT<mint::mod(), 3> ntt;
 public:
 	BigInt() : digits(1, 0), sign(1) {}

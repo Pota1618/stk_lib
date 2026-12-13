@@ -3,7 +3,7 @@
 #include <cassert>
 #include "stk/Math/Monoid.hpp"
 
-template<Monoid M>
+template<monoid_concept M>
 class SegTree {
 private:
 	using T = M::value_type;

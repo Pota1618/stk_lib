@@ -1,6 +1,6 @@
 #include "stk/Math/Monoid.hpp"
 
-template <MapMonoid MM, size_t D = 30>
+template <map_monoid_concept MM, size_t D = 30>
 class SparseLazySegTree {
 private:
 	using data_type = MM::data_monoid::value_type;

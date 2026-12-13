@@ -6,10 +6,12 @@
 #include <cstdint>
 #include <numeric>
 
-#include "AlgebraicStructureConcepts.hpp"
+#include "algebraic_structure_concepts.hpp"
+
+namespace stk {
 
 template <typename T = int64_t>
-struct AddMonoid {
+struct add_monoid {
 	using value_type = T;
 	static constexpr bool commutative = true;
 	static T e() { return 0; }
@@ -17,12 +19,12 @@ struct AddMonoid {
 };
 
 template<typename T = int64_t>
-struct AddGroup : AddMonoid<T> {
+struct add_group : add_monoid<T> {
 	static T inv(T a) { return -a; }
 };
 
 template <typename T = int64_t>
-struct MulMonoid {
+struct multiply_monoid {
 	using value_type = T;
 	// static constexpr bool commutative = true;
 	static T e() { return 1; }
@@ -30,7 +32,7 @@ struct MulMonoid {
 };
 
 template <typename T = int64_t>
-struct Min {
+struct min_monoid {
 	using value_type = T;
 	// static constexpr bool commutative = true;
 	static T e() { return std::numeric_limits<T>::max(); }
@@ -38,21 +40,21 @@ struct Min {
 };
 
 template <typename T = int64_t>
-struct MaxMonoid {
+struct max_monoid {
 	using value_type = T;
 	// static constexpr bool commutative = true;
 	static T e() { return std::numeric_limits<T>::min(); }
 	static T op(T a, T b) { return std::max(a, b); }
 };
 
-struct StringConcatMonoid {
+struct string_concat_monoid {
 	using value_type = std::string;
 	static value_type e() { return ""; }
 	static value_type op(const value_type& a, const value_type& b) { return a + b; }
 };
 
 template <typename T>
-struct AffineMonoid {
+struct affine_monoid {
 	using value_type = std::pair<T, T>;
 	static value_type e() { return std::make_pair(T(1), T(0)); }
 	static value_type op(const value_type& g, const value_type& f) {
@@ -63,13 +65,13 @@ struct AffineMonoid {
 	}
 };
 
-template<Monoid M1, Monoid M2>
-struct ProductMonoid {
+template<monoid_concept M1, monoid_concept M2>
+struct product_monoid {
 	using value_type = std::pair<
 		typename M1::value_type,
 		typename M2::value_type
 	>;
-	static constexpr bool commutative = CommutativeMonoid<M1> && CommutativeMonoid<M2>;
+	static constexpr bool commutative = commutative_monoid_concept<M1> && commutative_monoid_concept<M2>;
 	
 	using T = value_type;
 	static T e() { return std::make_pair(M1::e(), M2::e()); }
@@ -82,9 +84,9 @@ struct ProductMonoid {
 };
 
 template <typename T>
-struct RangeAffineRangeSum {
-	using data_monoid = AddMonoid<T>;
-	using lazy_monoid = AffineMonoid<T>;
+struct range_affine_range_sum {
+	using data_monoid = add_monoid<T>;
+	using lazy_monoid = affine_monoid<T>;
 	static data_monoid::value_type mapping(const lazy_monoid::value_type& f, const data_monoid::value_type& x) {
 		return (f.first * x + f.second);
 	}
@@ -94,14 +96,14 @@ struct RangeAffineRangeSum {
 };
 
 template <typename T>
-struct RangeSetRangeComposite {
+struct range_set_range_composite {
 	struct SetMonoid {
 		using value_type = std::pair<T, T>;
 		static value_type e() { return std::make_pair(T(0), T(0)); }
 		static value_type op(const value_type& a, const value_type& b) { return (a.first == 0 ? b : a); }
 	};
 	
-	using data_monoid = AffineMonoid<T>;
+	using data_monoid = affine_monoid<T>;
 	using lazy_monoid = SetMonoid;
 	static data_monoid::value_type mapping(const lazy_monoid::value_type& f, const data_monoid::value_type& x) {
 		return f.first == 0 ? x : f;
@@ -117,3 +119,5 @@ struct RangeSetRangeComposite {
 		return res;
 	}
 };
+
+} // namespace stk

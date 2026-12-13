@@ -4,7 +4,7 @@
 #include <type_traits>
 #include <variant>
 
-#include "stk/Math/AlgebraicStructureConcepts.hpp"
+#include "stk/math/algebraic_structure_concepts.hpp"
 #include "../internal/binary_tree_node_concepts.hpp"
 #include "stk/internal/storage.hpp"
 
@@ -34,7 +34,7 @@ struct randomized_tree_node {
 	}
 };
 
-template <Monoid M, bool EnablePathCopying = false>
+template <monoid_concept M, bool EnablePathCopying = false>
 struct foldable_randomized_tree_node {
 	using key_monoid = M;
 	using key_type = M::value_type;
@@ -70,7 +70,7 @@ struct foldable_randomized_tree_node {
 	}
 };
 
-template <MapMonoid MM, bool EnablePathCopying = false>
+template <map_monoid_concept MM, bool EnablePathCopying = false>
 struct lazy_randomized_tree_node {
 	using node_type = lazy_randomized_tree_node;
 	using node_ptr_type = std::shared_ptr<node_type>;
@@ -127,7 +127,7 @@ struct lazy_randomized_tree_node {
 	inline static int64_t size(node_ptr_type node) { return node ? node->subtree_size : 0; }
 };
 
-template <MapMonoid MM, bool EnablePathCopying = false>
+template <map_monoid_concept MM, bool EnablePathCopying = false>
 struct reversible_randomized_tree_node {
 	using node_type = reversible_randomized_tree_node;
 	using node_ptr_type = std::shared_ptr<node_type>;
@@ -135,7 +135,7 @@ struct reversible_randomized_tree_node {
 	using lazy_monoid = MM::lazy_monoid;
 	using key_type = MM::data_monoid::value_type;
 	using lazy_type = MM::lazy_monoid::value_type;
-	static constexpr bool is_key_monoid_commutative = Commutative<key_monoid>;
+	static constexpr bool is_key_monoid_commutative = commutative_concept<key_monoid>;
 	static constexpr bool enable_path_copying = EnablePathCopying;
 	
 	node_ptr_type left, right;
@@ -144,7 +144,7 @@ struct reversible_randomized_tree_node {
 	
 	key_type key, prod;
 	[[no_unique_address]]
-	stk::internal::conditional_member_t<!Commutative<key_monoid>, key_type> prod_rev;
+	stk::internal::conditional_member_t<!commutative_concept<key_monoid>, key_type> prod_rev;
 	lazy_type lazy;
 	
 	constexpr reversible_randomized_tree_node() requires (!is_key_monoid_commutative) : 
@@ -215,11 +215,11 @@ struct reversible_randomized_tree_node {
 
 template <class T>
 using persistent_randomized_tree_node = randomized_tree_node<T, true>;
-template <Monoid M>
+template <monoid_concept M>
 using persistent_foldable_randomized_tree_node = foldable_randomized_tree_node<M, true>;
-template <MapMonoid MM>
+template <map_monoid_concept MM>
 using persistent_lazy_randomized_tree_node = lazy_randomized_tree_node<MM, true>;
-template <MapMonoid MM>
+template <map_monoid_concept MM>
 using persistent_reversible_randomized_tree_node = reversible_randomized_tree_node<MM, true>;
 
 } // namespace stk;

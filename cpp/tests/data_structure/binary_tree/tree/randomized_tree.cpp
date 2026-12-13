@@ -4,10 +4,10 @@
 #include "tests/data_structure/binary_tree/array/persistent_lazy_binary_tree_array.hpp"
 #include "stk/data_structure/binary_tree/tree/randomized_tree.hpp"
 
-#include "stk/Math/AlgebraicStructures.hpp"
+#include "stk/math/algebraic_structures.hpp"
 
 int main() {
-	using MM = RangeSetRangeComposite<ModInt998244353>;
+	using MM = stk::range_set_range_composite<stk::modint998244353>;
 	using Tree = stk::randomized_tree<int>;
 	using LazyTree = stk::lazy_randomized_tree<MM>;
 	using PersistentTree = stk::persistent_randomized_tree<int>;
