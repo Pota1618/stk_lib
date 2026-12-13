@@ -32,14 +32,14 @@ void test_random_array_operations(const int N, const std::uint64_t seed) {
 		query_concept<
 			query_generator_type,
 			array_context<T>,
-			array_test_state
+			array_state
 		>
 	);
 	
 	query_generator_type qgen;
 	
 	for(int i = 0; i < 10000; ++i) {
-		array_test_state state{A.size()};
+		array_state state{A.size()};
 		auto query = qgen.generate(context, state);
 		query.execute(A, B, context);
 	}

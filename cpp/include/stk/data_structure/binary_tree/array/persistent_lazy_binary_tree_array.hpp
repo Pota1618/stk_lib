@@ -78,7 +78,7 @@ public:
 	persistent_lazy_binary_tree_array set(int64_t idx, const key_type& x) const {
 		tree.set_root(node_type::duplicate_node(root));
 		tree.set(idx, x);
-		return persistent_binary_tree_array(tree.get_root());
+		return persistent_lazy_binary_tree_array(tree.get_root());
 	}
 	
 	persistent_lazy_binary_tree_array duplicate() const {

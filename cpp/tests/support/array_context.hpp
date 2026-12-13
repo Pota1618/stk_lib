@@ -15,7 +15,7 @@ struct array_context {
 	array_context(std::uint64_t seed) : rng(seed) {}
 };
 
-struct array_test_state {
+struct array_state {
 	std::int64_t size;
 };
 
@@ -28,14 +28,14 @@ struct persistent_array_state {
 };
 
 template <MapMonoid MM>
-struct lazy_array_test_context : public array_context<typename MM::data_monoid::value_type> {
+struct lazy_array_context : public array_context<typename MM::data_monoid::value_type> {
 	using map_monoid = MM;
 	using data_monoid = MM::data_monoid;
 	using lazy_monoid = MM::lazy_monoid;
 	using key_type = MM::data_monoid::value_type;
 	using lazy_type = MM::lazy_monoid::value_type;
 	value_generator<lazy_type> lazy_gen;
-	lazy_array_test_context(std::uint64_t seed) : array_context<key_type>(seed) {}
+	lazy_array_context(std::uint64_t seed) : array_context<key_type>(seed) {}
 };
 
 } // namespace stk::test

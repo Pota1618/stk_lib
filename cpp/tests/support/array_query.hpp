@@ -161,11 +161,12 @@ struct query_prod {
 	}
 };
 
-template <class Lazy>
+template <class Lazy, bool Persistent>
 struct query_apply {
 	std::int64_t l, r; Lazy f;
 	
-	using query_type = query_apply<Lazy>;
+	using query_type = query_apply<Lazy, Persistent>;
+	static constexpr bool is_persistent = Persistent;
 	
 	template <class State>
 	static bool available(const State&) { return true; }
@@ -184,6 +185,17 @@ struct query_apply {
 		for(auto i = l; i < r; ++i) {
 			expected.set(i, Context::map_monoid::mapping(f, expected.get(i)));
 		}
+	}
+	
+	template <class Actual, class Expected, class Context>
+	std::pair<Actual, Expected> execute(Actual& actual, Expected& expected, Context& context) const 
+	requires is_persistent {
+		context.cnt["persistent apply"] += 1;
+		Expected dup = expected;
+		for(auto i = l; i < r; ++i) {
+			dup.set(i, Context::map_monoid::mapping(f, dup.get(i)));
+		}
+		return std::make_pair(actual.apply(l, r, f), dup);
 	}
 };
 
@@ -219,8 +231,8 @@ struct persistent_array_query {
     }
 private:
     template <class State>
-    inline static array_test_state create_array_state(const State& state) {
-        return array_test_state{std::int64_t(state.expected[state.time].size())};
+    inline static array_state create_array_state(const State& state) {
+        return array_state{std::int64_t(state.expected[state.time].size())};
     }
 };
 

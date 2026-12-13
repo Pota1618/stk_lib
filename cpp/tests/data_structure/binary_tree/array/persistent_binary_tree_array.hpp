@@ -1,7 +1,6 @@
 #pragma once
 
 #include "stk/data_structure/binary_tree/array/persistent_binary_tree_array.hpp"
-#include "tests/support/value_generator.hpp"
 #include "tests/support/array_query.hpp"
 
 namespace stk::test {
@@ -43,7 +42,7 @@ void test_random_persistent_array_operations(const int N, const std::uint64_t se
 	std::cout << "OK\n";
 }
 
-template <binary_tree_concept Tree>
+template <persistent_binary_tree_concept Tree>
 void test_persistent_binary_tree_array() {
     test_random_persistent_array_operations<persistent_binary_tree_array<Tree>>(0, 421);
     test_random_persistent_array_operations<persistent_binary_tree_array<Tree>>(100, 421);

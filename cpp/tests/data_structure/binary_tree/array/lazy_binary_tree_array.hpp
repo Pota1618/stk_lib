@@ -10,7 +10,7 @@ template <class Array, MapMonoid MM>
 void test_random_lazy_array_operations(const int N, const std::uint64_t seed) {
 	using key_type = Array::key_type;
 	using lazy_type = Array::lazy_type;
-	using Context = lazy_array_test_context<MM>;
+	using Context = lazy_array_context<MM>;
 	
 	Array A;
 	naive_array<key_type> B;
@@ -26,14 +26,14 @@ void test_random_lazy_array_operations(const int N, const std::uint64_t seed) {
 		query_erase<false>, 
 		query_set<key_type, false>, 
 		query_get,
-		query_apply<lazy_type>,
+		query_apply<lazy_type, false>,
 		query_prod
 	>;
 	
 	query_generator_type qgen;
 	
 	for(int i = 0; i < 10000; ++i) {
-		array_test_state state{A.size()};
+		array_state state{A.size()};
 		auto query = qgen.generate(context, state);
 		query.execute(A, B, context);
 	}
