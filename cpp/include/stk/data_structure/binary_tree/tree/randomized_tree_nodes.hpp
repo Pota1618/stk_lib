@@ -13,18 +13,18 @@ namespace stk {
 // standard BST node
 // Enable path copying for full persistency
 template <typename T, bool EnablePathCopying = false>
-struct randomized_binary_search_tree_node {
+struct randomized_tree_node {
 	using key_type = T;
-	using node_type = randomized_binary_search_tree_node;
+	using node_type = randomized_tree_node;
 	using node_ptr_type = std::shared_ptr<node_type>;
 	key_type key;
 	node_ptr_type left, right;
 	int64_t subtree_size;
 	static constexpr bool enable_path_copying = EnablePathCopying;
 	
-	constexpr randomized_binary_search_tree_node() : key(T()), left(nullptr), right(nullptr), subtree_size(0) {}
-	explicit randomized_binary_search_tree_node(const key_type& x) : key(x), left(nullptr), right(nullptr), subtree_size(1) {}
-	~randomized_binary_search_tree_node() = default;
+	constexpr randomized_tree_node() : key(T()), left(nullptr), right(nullptr), subtree_size(0) {}
+	explicit randomized_tree_node(const key_type& x) : key(x), left(nullptr), right(nullptr), subtree_size(1) {}
+	~randomized_tree_node() = default;
 	
 	inline static int64_t size(node_ptr_type node) { return node ? node->subtree_size : 0; }
 	inline void update() { subtree_size = 1 + size(left) + size(right); }
@@ -35,10 +35,10 @@ struct randomized_binary_search_tree_node {
 };
 
 template <Monoid M, bool EnablePathCopying = false>
-struct foldable_randomized_binary_search_tree_node {
+struct foldable_randomized_tree_node {
 	using key_monoid = M;
 	using key_type = M::value_type;
-	using node_type = foldable_randomized_binary_search_tree_node;
+	using node_type = foldable_randomized_tree_node;
 	using node_ptr_type = std::shared_ptr<node_type>;
 	key_type key;
 	key_type prod;
@@ -46,12 +46,12 @@ struct foldable_randomized_binary_search_tree_node {
 	int64_t subtree_size;
 	static constexpr bool enable_path_copying = EnablePathCopying;
 	
-	constexpr foldable_randomized_binary_search_tree_node() : 
+	constexpr foldable_randomized_tree_node() : 
 		key(key_monoid::e()), prod(key_monoid::e()),
 		left(nullptr), right(nullptr), subtree_size(0) {}
-	explicit foldable_randomized_binary_search_tree_node(const key_type& x) :
+	explicit foldable_randomized_tree_node(const key_type& x) :
 		key(x), prod(x), left(nullptr), right(nullptr), subtree_size(1) {}
-	~foldable_randomized_binary_search_tree_node() = default;
+	~foldable_randomized_tree_node() = default;
 	
 	inline static int64_t size(node_ptr_type node) { return node ? node->subtree_size : 0; }
 	inline void update() { 
@@ -71,8 +71,8 @@ struct foldable_randomized_binary_search_tree_node {
 };
 
 template <MapMonoid MM, bool EnablePathCopying = false>
-struct lazy_randomized_binary_search_tree_node {
-	using node_type = lazy_randomized_binary_search_tree_node;
+struct lazy_randomized_tree_node {
+	using node_type = lazy_randomized_tree_node;
 	using node_ptr_type = std::shared_ptr<node_type>;
 	using key_monoid = MM::data_monoid;
 	using lazy_monoid = MM::lazy_monoid;
@@ -86,10 +86,10 @@ struct lazy_randomized_binary_search_tree_node {
 	key_type key, prod;
 	lazy_type lazy;
 	
-	lazy_randomized_binary_search_tree_node() : 
+	lazy_randomized_tree_node() : 
 		left(nullptr), right(nullptr), subtree_size(1),
 		key(key_monoid::e()), prod(key_monoid::e()), lazy(lazy_monoid::e()) {}
-	explicit lazy_randomized_binary_search_tree_node(const key_type& x) : 
+	explicit lazy_randomized_tree_node(const key_type& x) : 
 		left(nullptr), right(nullptr), subtree_size(1),
 		key(x), prod(x), lazy(lazy_monoid::e()) {}
 		
@@ -128,8 +128,8 @@ struct lazy_randomized_binary_search_tree_node {
 };
 
 template <MapMonoid MM, bool EnablePathCopying = false>
-struct reversible_randomized_binary_search_tree_node {
-	using node_type = reversible_randomized_binary_search_tree_node;
+struct reversible_randomized_tree_node {
+	using node_type = reversible_randomized_tree_node;
 	using node_ptr_type = std::shared_ptr<node_type>;
 	using key_monoid = MM::data_monoid;
 	using lazy_monoid = MM::lazy_monoid;
@@ -147,17 +147,17 @@ struct reversible_randomized_binary_search_tree_node {
 	stk::internal::conditional_member_t<!Commutative<key_monoid>, key_type> prod_rev;
 	lazy_type lazy;
 	
-	constexpr reversible_randomized_binary_search_tree_node() requires (!is_key_monoid_commutative) : 
+	constexpr reversible_randomized_tree_node() requires (!is_key_monoid_commutative) : 
 		left(nullptr), right(nullptr), subtree_size(1), rev(false),
 		key(key_monoid::e()), prod(key_monoid::e()), prod_rev(key_monoid::e()), lazy(lazy_monoid::e()) {}
-	explicit reversible_randomized_binary_search_tree_node(const key_type& x) requires (!is_key_monoid_commutative) : 
+	explicit reversible_randomized_tree_node(const key_type& x) requires (!is_key_monoid_commutative) : 
 		left(nullptr), right(nullptr), subtree_size(1), rev(false),
 		key(x), prod(x), prod_rev(x), lazy(lazy_monoid::e()) {}
 		
-	constexpr reversible_randomized_binary_search_tree_node() requires (is_key_monoid_commutative) : 
+	constexpr reversible_randomized_tree_node() requires (is_key_monoid_commutative) : 
 		left(nullptr), right(nullptr), subtree_size(1), rev(false),
 		key(key_monoid::e()), prod(key_monoid::e()), lazy(lazy_monoid::e()) {}
-	explicit reversible_randomized_binary_search_tree_node(const key_type& x) requires (is_key_monoid_commutative) : 
+	explicit reversible_randomized_tree_node(const key_type& x) requires (is_key_monoid_commutative) : 
 		left(nullptr), right(nullptr), subtree_size(1), rev(false),
 		key(x), prod(x), lazy(lazy_monoid::e()) {}
 	
@@ -214,13 +214,13 @@ struct reversible_randomized_binary_search_tree_node {
 };
 
 template <class T>
-using persistent_randomized_binary_search_tree_node = randomized_binary_search_tree_node<T, true>;
+using persistent_randomized_tree_node = randomized_tree_node<T, true>;
 template <Monoid M>
-using persistent_foldable_randomized_binary_search_tree_node = foldable_randomized_binary_search_tree_node<M, true>;
+using persistent_foldable_randomized_tree_node = foldable_randomized_tree_node<M, true>;
 template <MapMonoid MM>
-using persistent_lazy_randomized_binary_search_tree_node = lazy_randomized_binary_search_tree_node<MM, true>;
+using persistent_lazy_randomized_tree_node = lazy_randomized_tree_node<MM, true>;
 template <MapMonoid MM>
-using persistent_reversible_randomized_binary_search_tree_node = reversible_randomized_binary_search_tree_node<MM, true>;
+using persistent_reversible_randomized_tree_node = reversible_randomized_tree_node<MM, true>;
 
 } // namespace stk;
 

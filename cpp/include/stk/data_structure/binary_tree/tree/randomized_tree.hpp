@@ -186,21 +186,21 @@ public:
 };
 
 template <class T>
-using randomized_tree = basic_randomized_tree<randomized_binary_search_tree_node<T>>;
+using randomized_tree = basic_randomized_tree<randomized_tree_node<T>>;
 template <Monoid M>
-using foldable_binary_search_tree = basic_randomized_tree<foldable_randomized_binary_search_tree_node<M>>;
+using foldable_randomized_tree = basic_randomized_tree<foldable_randomized_tree_node<M>>;
 template <MapMonoid MM>
-using lazy_binary_search_tree = basic_lazy_randomized_tree<lazy_randomized_binary_search_tree_node<MM>>;
+using lazy_randomized_tree = basic_lazy_randomized_tree<lazy_randomized_tree_node<MM>>;
 template <MapMonoid MM>
-using reversible_lazy_binary_search_tree = basic_lazy_randomized_tree<reversible_randomized_binary_search_tree_node<MM>>;
+using reversible_lazy_randomized_tree = basic_lazy_randomized_tree<reversible_randomized_tree_node<MM>>;
 
 template <class T>
-using persistent_randomized_binary_search_tree = basic_randomized_tree<persistent_randomized_binary_search_tree_node<T>>;
+using persistent_randomized_tree = basic_randomized_tree<persistent_randomized_tree_node<T>>;
 template <Monoid M>
-using persistent_foldable_randomized_binary_search_tree = basic_randomized_tree<persistent_foldable_randomized_binary_search_tree_node<M>>;
+using persistent_foldable_randomized_tree = basic_randomized_tree<persistent_foldable_randomized_tree_node<M>>;
 template <MapMonoid MM>
-using persistent_lazy_randomized_binary_search_tree = basic_lazy_randomized_tree<persistent_lazy_randomized_binary_search_tree_node<MM>>;
+using persistent_lazy_randomized_tree = basic_lazy_randomized_tree<persistent_lazy_randomized_tree_node<MM>>;
 template <MapMonoid MM>
-using persistent_reversible_lazy_randomized_binary_search_tree = basic_lazy_randomized_tree<persistent_reversible_randomized_binary_search_tree_node<MM>>;
+using persistent_reversible_lazy_randomized_tree = basic_lazy_randomized_tree<persistent_reversible_randomized_tree_node<MM>>;
 
 } // namespace stk

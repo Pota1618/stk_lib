@@ -75,7 +75,7 @@ void FoldableRBSTArrayTest(const int N, const uint64_t seed) {
 	RandomNumberGenerator rng(seed);
 	using mint = ModInt998244353;
 	using M = AffineMonoid<mint>;
-	using Array = stk::binary_tree_array<stk::foldable_binary_search_tree<M>>;
+	using Array = stk::binary_tree_array<stk::foldable_randomized_tree<M>>;
 	
 	static_assert(stk::binary_tree_node_concept<Array::node_type>);
 	static_assert(HasProd<Array>);
@@ -131,7 +131,7 @@ void PersistentRBSTArrayTest(const int N, const uint64_t seed) {
 	
 	RandomNumberGenerator rng(seed);
 	using u64 = uint64_t;
-	using Array = stk::persistent_binary_tree_array<stk::persistent_randomized_binary_search_tree<u64>>;
+	using Array = stk::persistent_binary_tree_array<stk::persistent_randomized_tree<u64>>;
 	
 	static_assert(!HasProd<Array>);
 	
@@ -218,7 +218,7 @@ void PersistentFoldableRBSTArrayTest(const int N, const uint64_t seed) {
 	RandomNumberGenerator rng(seed);
 	using mint = ModInt998244353;
 	using M = AffineMonoid<mint>;
-	using Tree = stk::persistent_foldable_randomized_binary_search_tree<M>;
+	using Tree = stk::persistent_foldable_randomized_tree<M>;
 	using Array = stk::persistent_binary_tree_array<Tree>;
 	
 	static_assert(HasProd<Array>);
@@ -314,7 +314,7 @@ void LazyRBSTArrayTest(int N, uint64_t seed) {
 	RandomNumberGenerator rng(seed);
 	using mint = ModInt998244353;
 	using MM = RangeAffineRangeSum<mint>;
-	using Array = stk::lazy_binary_tree_array<stk::lazy_binary_search_tree<MM>>;
+	using Array = stk::lazy_binary_tree_array<stk::lazy_randomized_tree<MM>>;
 	
 	static_assert(!HasReverse<Array>);
 	static_assert(stk::lazy_binary_tree_node_concept<Array::node_type>);
@@ -382,7 +382,7 @@ void ReversibleLazyRBSTArrayTest(int N, uint64_t seed) {
 	RandomNumberGenerator rng(seed);
 	using mint = ModInt998244353;
 	using MM = RangeSetRangeComposite<mint>;
-	using RBSTArray = stk::lazy_binary_tree_array<stk::reversible_lazy_binary_search_tree<MM>>;
+	using RBSTArray = stk::lazy_binary_tree_array<stk::reversible_lazy_randomized_tree<MM>>;
 	
 	RBSTArray A;
 	vector<MM::data_monoid::value_type> B;
@@ -449,7 +449,7 @@ void PersistentLazyRBSTArrayTest(int N, uint64_t seed) {
 	using mint = ModInt998244353;
 	RandomNumberGenerator rng(seed);
 	using MM = RangeAffineRangeSum<mint>;
-	using RBSTArray = stk::persistent_lazy_binary_tree_array<stk::persistent_lazy_randomized_binary_search_tree<MM>>;
+	using RBSTArray = stk::persistent_lazy_binary_tree_array<stk::persistent_lazy_randomized_tree<MM>>;
 	
 	static_assert(!HasReverse<RBSTArray>);
 	
@@ -654,7 +654,7 @@ void PersistentReversibleLazyRBSTArrayTest(int N, uint64_t seed) {
 	RandomNumberGenerator rng(seed);
 	using mint = ModInt998244353;
 	using MM = RangeSetRangeComposite<mint>;
-	using Tree = stk::persistent_reversible_lazy_randomized_binary_search_tree<MM>;
+	using Tree = stk::persistent_reversible_lazy_randomized_tree<MM>;
 	using RBSTArray = stk::persistent_lazy_binary_tree_array<Tree>;
 	
 	vector<RBSTArray> A;

@@ -1,16 +1,17 @@
 #pragma once
 
-#include "stk/Math/AlgebraicStructureConcepts.hpp"
-#include "query_generator.hpp"
+#include "variant_query.hpp"
+#include "array_context.hpp"
 
 namespace stk::test {
 
 // array queries
-template <class T>
+template <class T, bool Persistent>
 struct query_insert { 
 	std::int64_t pos; T val;
 	
-	using query_type = query_insert<T>;
+	using query_type = query_insert<T, Persistent>;
+	static constexpr bool is_persistent = Persistent;
 	
 	template <class State>
 	static bool available(const State&) { return true; }
@@ -30,12 +31,23 @@ struct query_insert {
     	actual.insert(pos, val);
     	expected.insert(pos, val);
 	}
+	
+	template <class Actual, class Expected, class Context>
+	std::pair<Actual, Expected> execute(Actual& actual, Expected& expected, Context& context) const 
+	requires is_persistent {
+		context.cnt["persistent insert"] += 1;
+		Expected dup = expected;
+		dup.insert(pos, val);
+		return std::make_pair(actual.insert(pos, val), dup);
+	}
 };
 
+template <bool Persistent>
 struct query_erase { 
 	std::int64_t pos;
 	
-	using query_type = query_erase;
+	using query_type = query_erase<Persistent>;
+	static constexpr bool is_persistent = Persistent;
 	
 	template <class State>
 	static bool available(const State& state) { return state.size > 0; }
@@ -51,6 +63,15 @@ struct query_erase {
 		context.cnt["erase"] += 1;
 		actual.erase(pos);
 		expected.erase(pos);
+	}
+	
+	template <class Actual, class Expected, class Context>
+	std::pair<Actual, Expected> execute(Actual& actual, Expected& expected, Context& context) const 
+	requires is_persistent {
+		context.cnt["persistent erase"] += 1;
+		Expected dup = expected;
+		dup.erase(pos);
+		return std::make_pair(actual.erase(pos), dup);
 	}
 };
 
@@ -77,11 +98,12 @@ struct query_get {
 	}
 };
 
-template <class T>
+template <class T, bool Persistent>
 struct query_set { 
 	std::int64_t pos; T val;
 	
-	using query_type = query_set<T>;
+	using query_type = query_set<T, Persistent>;
+	static constexpr bool is_persistent = Persistent;
 	
 	template <class State>
 	static bool available(const State& state) { return state.size > 0; }
@@ -100,6 +122,15 @@ struct query_set {
 		context.cnt["set"] += 1;
 		actual.set(pos, val);
 		expected.set(pos, val);
+	}
+	
+	template <class Actual, class Expected, class Context>
+	std::pair<Actual, Expected> execute(Actual& actual, Expected& expected, Context& context) const 
+	requires is_persistent {
+		context.cnt["persistent set"] += 1;
+		Expected dup = expected;
+		dup.set(pos, val);
+		return std::make_pair(actual.set(pos, val), dup);
 	}
 };
 
@@ -154,6 +185,43 @@ struct query_apply {
 			expected.set(i, Context::map_monoid::mapping(f, expected.get(i)));
 		}
 	}
+};
+
+template <class Query>
+struct persistent_array_query {
+    std::int64_t t;
+    Query q;
+    
+    persistent_array_query(std::int64_t t, Query q) : t(t), q(q) {}
+    
+    template <class State>
+    static bool available(const State& state) { 
+        return Query::available(create_array_state(state));
+    }
+    
+    template <class Context, class State>
+    static auto generate(Context& context, const State& state) {
+        Query new_q = Query::generate(context, create_array_state(state));
+        return persistent_array_query<Query>(state.time, new_q);
+    }
+    
+    template <class Actual, class Expected, class Context>
+	void execute(std::vector<Actual>& actual, std::vector<Expected>& expected, Context& context) const {
+        q.execute(actual[t], expected[t], context);
+    }
+    
+    template <class Actual, class Expected, class Context>
+	void execute(std::vector<Actual>& actual, std::vector<Expected>& expected, Context& context) const 
+    requires Query::is_persistent {
+        auto [a, b] = q.execute(actual[t], expected[t], context);
+        actual.emplace_back(a);
+        expected.emplace_back(b);
+    }
+private:
+    template <class State>
+    inline static array_test_state create_array_state(const State& state) {
+        return array_test_state{std::int64_t(state.expected[state.time].size())};
+    }
 };
 
 } // namespace stk::test

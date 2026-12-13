@@ -3,7 +3,6 @@
 #include "stk/data_structure/binary_tree/array/lazy_binary_tree_array.hpp"
 #include "tests/support/naive_array.hpp"
 #include "tests/support/array_query.hpp"
-#include "tests/support/array_test_context.hpp"
 
 namespace stk::test {
 
@@ -18,14 +17,14 @@ void test_random_lazy_array_operations(const int N, const std::uint64_t seed) {
 	
 	Context context(seed);
 	for(int i = 0; i < N; ++i) {
-		query_insert q{i, context.key_gen(context.rng)};
+		query_insert<key_type, false> q{i, context.key_gen(context.rng)};
 		q.execute(A, B, context);
 	}
 	
 	using query_generator_type = variant_query<
-		query_insert<key_type>, 
-		query_erase, 
-		query_set<key_type>, 
+		query_insert<key_type, false>, 
+		query_erase<false>, 
+		query_set<key_type, false>, 
 		query_get,
 		query_apply<lazy_type>,
 		query_prod

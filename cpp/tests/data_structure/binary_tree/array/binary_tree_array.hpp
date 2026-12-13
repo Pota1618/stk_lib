@@ -3,7 +3,6 @@
 #include "stk/data_structure/binary_tree/array/binary_tree_array.hpp"
 #include "tests/support/naive_array.hpp"
 #include "tests/support/array_query.hpp"
-#include "tests/support/array_test_context.hpp"
 
 #include <iostream>
 
@@ -12,27 +11,27 @@ namespace stk::test {
 template <class Array>
 void test_random_array_operations(const int N, const std::uint64_t seed) {
 	using T = Array::key_type;
-	using Context = array_test_context<T>;
+	using Context = array_context<T>;
 	
 	Array A;
 	naive_array<T> B;
 	
 	Context context(seed);
 	for(int i = 0; i < N; ++i) {
-		query_insert q{i, context.key_gen(context.rng)};
+		query_insert<T, false> q{i, context.key_gen(context.rng)};
 		q.execute(A, B, context);
 	}
 	
 	using query_generator_type = variant_query<
-		query_insert<T>, 
-		query_erase, 
-		query_set<T>, 
+		query_insert<T, false>, 
+		query_erase<false>,
+		query_set<T, false>, 
 		query_get
 	>;
 	static_assert(
 		query_concept<
 			query_generator_type,
-			array_test_context<T>,
+			array_context<T>,
 			array_test_state
 		>
 	);

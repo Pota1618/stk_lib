@@ -1,5 +1,6 @@
 #include "tests/data_structure/binary_tree/array/binary_tree_array.hpp"
 #include "tests/data_structure/binary_tree/array/lazy_binary_tree_array.hpp"
+#include "tests/data_structure/binary_tree/array/persistent_binary_tree_array.hpp"
 #include "stk/data_structure/binary_tree/tree/randomized_tree.hpp"
 
 #include "stk/Math/AlgebraicStructures.hpp"
@@ -7,7 +8,10 @@
 int main() {
 	using MM = RangeAffineRangeSum<ModInt998244353>;
 	using Tree = stk::randomized_tree<int>;
-	using LazyTree = stk::lazy_binary_search_tree<MM>;
+	using LazyTree = stk::lazy_randomized_tree<MM>;
+	using PersistentTree = stk::persistent_randomized_tree<int>;
+	
 	stk::test::test_binary_tree_array<Tree>();
 	stk::test::test_lazy_binary_tree_array<LazyTree, MM>();
+	stk::test::test_persistent_binary_tree_array<PersistentTree>();
 }
