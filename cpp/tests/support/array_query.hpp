@@ -232,6 +232,39 @@ struct query_reverse {
 	}
 };
 
+struct query_split {
+	std::int64_t time;
+	std::int64_t pos;
+	
+	using query_type = query_split;
+	
+	template <class State>
+	static bool available(const State&) { return true; }
+	
+	template <class Context, class State>
+	static auto generate(Context& context, const State& state) {
+		return query_type{
+			state.time,
+			context.rng.integer((std::int64_t)0, (std::int64_t)state.expected[state.time].size() + 1)
+		};
+	}
+	
+	template <class Actual, class Expected, class Context>
+	void execute(std::vector<Actual>& actual, std::vector<Expected>& expected, Context& context) const {
+		context.cnt["persistent split"] += 1;
+		const auto& A = actual[time];
+		const auto& B = expected[time];
+		
+		auto [a0, a1] = A.split(pos);
+		auto [b0, b1] = B.split(pos);
+		
+		actual.emplace_back(a0);
+		actual.emplace_back(a1);
+		expected.emplace_back(b0);
+		expected.emplace_back(b1);
+	}
+};
+
 template <class Query>
 struct persistent_array_query {
     std::int64_t t;

@@ -108,7 +108,8 @@ int main() {
 			persistent_array_query<query_insert<key_type, true>>,
 			persistent_array_query<query_erase<true>>,
 			persistent_array_query<query_get>,
-			persistent_array_query<query_set<key_type, true>>
+			persistent_array_query<query_set<key_type, true>>,
+			st::query_split
 		>;
 		
     	using context_type = array_context<key_type>;
@@ -129,7 +130,8 @@ int main() {
 			st::persistent_array_query<st::query_erase<true>>,
 			st::persistent_array_query<st::query_get>,
 			st::persistent_array_query<st::query_set<key_type, true>>,
-			st::persistent_array_query<st::query_prod>
+			st::persistent_array_query<st::query_prod>,
+			st::query_split
 		>;
 		
     	using context_type = st::foldable_array_context<monoid_type>;
@@ -152,7 +154,8 @@ int main() {
 			st::persistent_array_query<st::query_get>,
 			st::persistent_array_query<st::query_set<key_type, true>>,
 			st::persistent_array_query<st::query_prod>,
-			st::persistent_array_query<st::query_apply<lazy_type, true>>
+			st::persistent_array_query<st::query_apply<lazy_type, true>>,
+			st::query_split
 		>;
 		
     	using context_type = st::lazy_array_context<map_monoid_type>;
@@ -176,7 +179,8 @@ int main() {
 			st::persistent_array_query<st::query_set<key_type, true>>,
 			st::persistent_array_query<st::query_prod>,
 			st::persistent_array_query<st::query_apply<lazy_type, true>>,
-			st::persistent_array_query<st::query_reverse<true>>
+			st::persistent_array_query<st::query_reverse<true>>,
+			st::query_split
 		>;
 		
 		using context_type = st::lazy_array_context<map_monoid_type>;

@@ -64,7 +64,7 @@ public:
     }
     
     std::pair<persistent_binary_tree_array, persistent_binary_tree_array> split(int64_t k) const {
-        assert(0 <= k && k < node_type::size(root));
+        assert(0 <= k && k <= node_type::size(root));
         auto [nl, nr] = tree_type::split(node_type::duplicate_node(root), k);
         return std::make_pair(
             persistent_binary_tree_array(nl),
