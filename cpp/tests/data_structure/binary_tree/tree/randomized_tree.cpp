@@ -22,8 +22,31 @@ int main() {
 			st::query_get
 		>;
 		
-		stk::test::test_random_array_operations<array_type, query_type>(0, 123);
-		stk::test::test_random_array_operations<array_type, query_type>(1000, 1234);
+		using context_type = st::array_context<key_type>;
+		
+		stk::test::test_random_array_operations<array_type, query_type, context_type>(0, 123);
+		stk::test::test_random_array_operations<array_type, query_type, context_type>(1000, 1234);
+	}
+	
+	// foldable array
+	{
+		using monoid_type = stk::affine_monoid<stk::modint998244353>;
+		using tree_type = stk::foldable_randomized_tree<monoid_type>;
+		using array_type = stk::binary_tree_array<tree_type>;
+		
+		using key_type = monoid_type::value_type;
+		using query_type = st::variant_query<
+			st::query_insert<key_type, false>, 
+			st::query_erase<false>,
+			st::query_set<key_type, false>, 
+			st::query_get,
+			st::query_prod
+		>;
+		
+		using context_type = st::foldable_array_context<monoid_type>;
+		
+		stk::test::test_random_array_operations<array_type, query_type, context_type>(0, 123);
+		stk::test::test_random_array_operations<array_type, query_type, context_type>(1000, 1234);
 	}
 	
 	// lazy array
@@ -43,8 +66,34 @@ int main() {
 			st::query_prod
 		>;
 		
-		stk::test::test_random_lazy_array_operations<array_type, query_type, map_monoid_type>(0, 123);
-		stk::test::test_random_lazy_array_operations<array_type, query_type, map_monoid_type>(1000, 1234);
+		using context_type = st::lazy_array_context<map_monoid_type>;
+		
+		stk::test::test_random_lazy_array_operations<array_type, query_type, context_type>(0, 123);
+		stk::test::test_random_lazy_array_operations<array_type, query_type, context_type>(1000, 1234);
+	}
+	
+	// reversible lazy array
+	{
+		using map_monoid_type = stk::range_set_range_composite<stk::modint998244353>;
+		using tree_type = stk::reversible_lazy_randomized_tree<map_monoid_type>;
+		using array_type = stk::lazy_binary_tree_array<tree_type>;
+		
+		using key_type = map_monoid_type::data_monoid::value_type;
+		using lazy_type = map_monoid_type::lazy_monoid::value_type;
+		using query_type = st::variant_query<
+			st::query_insert<key_type, false>, 
+			st::query_erase<false>, 
+			st::query_set<key_type, false>, 
+			st::query_get,
+			st::query_apply<lazy_type, false>,
+			st::query_prod,
+			st::query_reverse<false>
+		>;
+		
+		using context_type = st::lazy_array_context<map_monoid_type>;
+		
+		stk::test::test_random_lazy_array_operations<array_type, query_type, context_type>(0, 123);
+		stk::test::test_random_lazy_array_operations<array_type, query_type, context_type>(1000, 1234);
 	}
 	
 	// persistent array
@@ -61,8 +110,31 @@ int main() {
 			persistent_array_query<query_set<key_type, true>>
 		>;
 		
-		stk::test::test_random_persistent_array_operations<array_type, query_type>(0, 421);
-    	stk::test::test_random_persistent_array_operations<array_type, query_type>(100, 421);
+    	using context_type = array_context<key_type>;
+		
+		stk::test::test_random_persistent_array_operations<array_type, query_type, context_type>(0, 421);
+    	stk::test::test_random_persistent_array_operations<array_type, query_type, context_type>(100, 421);
+	}
+	
+	// persistent foldable array
+	{
+		using monoid_type = stk::affine_monoid<stk::modint998244353>;
+		using tree_type = stk::persistent_foldable_randomized_tree<monoid_type>;
+		using array_type = stk::persistent_binary_tree_array<tree_type>;
+		
+		using key_type = monoid_type::value_type;
+		using query_type = st::variant_query<
+			st::persistent_array_query<st::query_insert<key_type, true>>,
+			st::persistent_array_query<st::query_erase<true>>,
+			st::persistent_array_query<st::query_get>,
+			st::persistent_array_query<st::query_set<key_type, true>>,
+			st::persistent_array_query<st::query_prod>
+		>;
+		
+    	using context_type = st::foldable_array_context<monoid_type>;
+		
+		st::test_random_persistent_array_operations<array_type, query_type, context_type>(0, 421);
+    	st::test_random_persistent_array_operations<array_type, query_type, context_type>(100, 421);
 	}
 	
 	// persistent lazy array
@@ -82,7 +154,33 @@ int main() {
 			st::persistent_array_query<st::query_apply<lazy_type, true>>
 		>;
 		
-    	stk::test::test_random_persistent_lazy_array_operations<array_type, query_type, map_monoid_type>(0, 123);
-    	stk::test::test_random_persistent_lazy_array_operations<array_type, query_type, map_monoid_type>(100, 123);
+    	using context_type = st::lazy_array_context<map_monoid_type>;
+		
+    	stk::test::test_random_persistent_lazy_array_operations<array_type, query_type, context_type>(0, 123);
+    	stk::test::test_random_persistent_lazy_array_operations<array_type, query_type, context_type>(100, 123);
+	}
+	
+	// persistent reversible lazy array
+	{
+		using map_monoid_type = stk::range_set_range_composite<stk::modint998244353>;
+		using tree_type = stk::persistent_reversible_lazy_randomized_tree<map_monoid_type>;
+		using array_type = stk::persistent_lazy_binary_tree_array<tree_type>;
+		
+		using key_type = map_monoid_type::data_monoid::value_type;
+		using lazy_type = map_monoid_type::lazy_monoid::value_type;
+		using query_type = st::variant_query<
+			st::persistent_array_query<st::query_insert<key_type, true>>,
+			st::persistent_array_query<st::query_erase<true>>,
+			st::persistent_array_query<st::query_get>,
+			st::persistent_array_query<st::query_set<key_type, true>>,
+			st::persistent_array_query<st::query_prod>,
+			st::persistent_array_query<st::query_apply<lazy_type, true>>,
+			st::persistent_array_query<st::query_reverse<true>>
+		>;
+		
+		using context_type = st::lazy_array_context<map_monoid_type>;
+		
+    	stk::test::test_random_persistent_lazy_array_operations<array_type, query_type, context_type>(0, 123);
+    	stk::test::test_random_persistent_lazy_array_operations<array_type, query_type, context_type>(100, 123);
 	}
 }

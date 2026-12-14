@@ -5,10 +5,9 @@
 
 namespace stk::test {
 
-template <class Array, class Query>
+template <class Array, class Query, class Context>
 void test_random_persistent_array_operations(const int N, const std::uint64_t seed) {
     using T = Array::key_type;
-    using Context = array_context<T>;
     
     std::vector<Array> A(1);
     std::vector<naive_array<T>> B(1);

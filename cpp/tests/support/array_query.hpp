@@ -153,9 +153,9 @@ struct query_prod {
 		// std::cout << "execute prod\n";
 		context.cnt["prod"] += 1;
 		auto res_a = actual.prod(l, r);
-		typename Context::data_monoid::value_type res_b = Context::data_monoid::e();
+		typename Context::key_monoid::value_type res_b = Context::key_monoid::e();
 		for(auto i = l; i < r; ++i) {
-			res_b = Context::data_monoid::op(expected.get(i), res_b);
+			res_b = Context::key_monoid::op(expected.get(i), res_b);
 		}
 		assert(res_a == res_b);
 	}
@@ -196,6 +196,39 @@ struct query_apply {
 			dup.set(i, Context::map_monoid::mapping(f, dup.get(i)));
 		}
 		return std::make_pair(actual.apply(l, r, f), dup);
+	}
+};
+
+template <bool Persistent>
+struct query_reverse {
+	std::int64_t l, r;
+	
+	using query_type = query_reverse<Persistent>;
+	static constexpr bool is_persistent = Persistent;
+	
+	template <class State>
+	static bool available(const State&) { return true; }
+	
+	template <class Context, class State>
+	static auto generate(Context& context, const State& state) {
+		auto [l, r] = context.rng.range(state.size);
+		return query_type{l, r};
+	}
+	
+	template <class Actual, class Expected, class Context>
+	void execute(Actual& actual, Expected& expected, Context& context) const {
+		context.cnt["reverse"] += 1;
+		actual.reverse(l, r);
+		expected.reverse(l, r);
+	}
+	
+	template <class Actual, class Expected, class Context>
+	std::pair<Actual, Expected> execute(Actual& actual, Expected& expected, Context& context) const 
+	requires is_persistent {
+		context.cnt["persistent reverse"] += 1;
+		Expected dup = expected;
+		dup.reverse(l, r);
+		return std::make_pair(actual.reverse(l, r), dup);
 	}
 };
 

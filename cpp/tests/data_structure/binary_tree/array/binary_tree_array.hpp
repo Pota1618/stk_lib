@@ -8,10 +8,9 @@
 
 namespace stk::test {
 
-template <class Array, class Query>
+template <class Array, class Query, class Context>
 void test_random_array_operations(const int N, const std::uint64_t seed) {
 	using T = Array::key_type;
-	using Context = array_context<T>;
 	using State = array_state;
 	
 	Array A;
@@ -23,18 +22,11 @@ void test_random_array_operations(const int N, const std::uint64_t seed) {
 		q.execute(A, B, context);
 	}
 	
-	using query_type = Query;
-	static_assert(
-		query_concept<
-			query_type,
-			Context,
-			State
-		>
-	);
+	static_assert(query_concept<Query, Context, State>);
 	
 	for(int i = 0; i < 10000; ++i) {
 		State state{A.size()};
-		query_type query = query_type::generate(context, state);
+		Query query = Query::generate(context, state);
 		query.execute(A, B, context);
 	}
 	

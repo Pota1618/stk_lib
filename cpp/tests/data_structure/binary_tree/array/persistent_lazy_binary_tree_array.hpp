@@ -5,11 +5,9 @@
 #include <iostream>
 namespace stk::test {
 
-template <class Array, class Query, map_monoid_concept MM>
+template <class Array, class Query, class Context>
 void test_random_persistent_lazy_array_operations(const int N, const std::uint64_t seed) {
     using key_type = Array::key_type;
-    // using lazy_type = Array::lazy_type;
-    using Context = lazy_array_context<MM>;
     
     std::vector<Array> A(1);
     std::vector<naive_array<key_type>> B(1);
