@@ -7,14 +7,82 @@
 #include "stk/math/algebraic_structures.hpp"
 
 int main() {
-	using MM = stk::range_set_range_composite<stk::modint998244353>;
-	using Tree = stk::randomized_tree<int>;
-	using LazyTree = stk::lazy_randomized_tree<MM>;
-	using PersistentTree = stk::persistent_randomized_tree<int>;
-	using PersistentLazyTree = stk::persistent_lazy_randomized_tree<MM>;
+	namespace st = stk::test;
 	
-	stk::test::test_binary_tree_array<Tree>();
-	stk::test::test_lazy_binary_tree_array<LazyTree, MM>();
-	stk::test::test_persistent_binary_tree_array<PersistentTree>();
-	stk::test::test_persistent_lazy_binary_tree_array<PersistentLazyTree, MM>();
+	// standard array
+	{
+		using key_type = int;
+		using tree_type = stk::randomized_tree<key_type>;
+		using array_type = stk::binary_tree_array<tree_type>;
+		
+		using query_type = st::variant_query<
+			st::query_insert<key_type, false>, 
+			st::query_erase<false>,
+			st::query_set<key_type, false>, 
+			st::query_get
+		>;
+		
+		stk::test::test_random_array_operations<array_type, query_type>(0, 123);
+		stk::test::test_random_array_operations<array_type, query_type>(1000, 1234);
+	}
+	
+	// lazy array
+	{
+		using map_monoid_type = stk::range_affine_range_sum<stk::modint998244353>;
+		using tree_type = stk::lazy_randomized_tree<map_monoid_type>;
+		using array_type = stk::lazy_binary_tree_array<tree_type>;
+		
+		using key_type = map_monoid_type::data_monoid::value_type;
+		using lazy_type = map_monoid_type::lazy_monoid::value_type;
+		using query_type = st::variant_query<
+			st::query_insert<key_type, false>, 
+			st::query_erase<false>, 
+			st::query_set<key_type, false>, 
+			st::query_get,
+			st::query_apply<lazy_type, false>,
+			st::query_prod
+		>;
+		
+		stk::test::test_random_lazy_array_operations<array_type, query_type, map_monoid_type>(0, 123);
+		stk::test::test_random_lazy_array_operations<array_type, query_type, map_monoid_type>(1000, 1234);
+	}
+	
+	// persistent array
+	{
+		using key_type = int;
+		using tree_type = stk::persistent_randomized_tree<key_type>;
+		using array_type = stk::persistent_binary_tree_array<tree_type>;
+		
+		using namespace stk::test;
+		using query_type = variant_query<
+			persistent_array_query<query_insert<key_type, true>>,
+			persistent_array_query<query_erase<true>>,
+			persistent_array_query<query_get>,
+			persistent_array_query<query_set<key_type, true>>
+		>;
+		
+		stk::test::test_random_persistent_array_operations<array_type, query_type>(0, 421);
+    	stk::test::test_random_persistent_array_operations<array_type, query_type>(100, 421);
+	}
+	
+	// persistent lazy array
+	{
+		using map_monoid_type = stk::range_set_range_composite<stk::modint998244353>;
+		using tree_type = stk::persistent_lazy_randomized_tree<map_monoid_type>;
+		using array_type = stk::persistent_lazy_binary_tree_array<tree_type>;
+		
+		using key_type = map_monoid_type::data_monoid::value_type;
+		using lazy_type = map_monoid_type::lazy_monoid::value_type;
+		using query_type = st::variant_query<
+			st::persistent_array_query<st::query_insert<key_type, true>>,
+			st::persistent_array_query<st::query_erase<true>>,
+			st::persistent_array_query<st::query_get>,
+			st::persistent_array_query<st::query_set<key_type, true>>,
+			st::persistent_array_query<st::query_prod>,
+			st::persistent_array_query<st::query_apply<lazy_type, true>>
+		>;
+		
+    	stk::test::test_random_persistent_lazy_array_operations<array_type, query_type, map_monoid_type>(0, 123);
+    	stk::test::test_random_persistent_lazy_array_operations<array_type, query_type, map_monoid_type>(100, 123);
+	}
 }

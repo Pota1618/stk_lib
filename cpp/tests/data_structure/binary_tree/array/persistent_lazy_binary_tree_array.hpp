@@ -5,10 +5,10 @@
 #include <iostream>
 namespace stk::test {
 
-template <class Array, map_monoid_concept MM>
+template <class Array, class Query, map_monoid_concept MM>
 void test_random_persistent_lazy_array_operations(const int N, const std::uint64_t seed) {
     using key_type = Array::key_type;
-    using lazy_type = Array::lazy_type;
+    // using lazy_type = Array::lazy_type;
     using Context = lazy_array_context<MM>;
     
     std::vector<Array> A(1);
@@ -22,14 +22,7 @@ void test_random_persistent_lazy_array_operations(const int N, const std::uint64
         B[0].insert(i, x);
     }
     
-    using query_type = variant_query<
-        persistent_array_query<query_insert<key_type, true>>,
-        persistent_array_query<query_erase<true>>,
-        persistent_array_query<query_get>,
-        persistent_array_query<query_set<key_type, true>>,
-        persistent_array_query<query_prod>,
-        persistent_array_query<query_apply<lazy_type, true>>
-    >;
+    using query_type = Query;
     
     for(int i = 0; i < 100; ++i) {
         std::int64_t time = context.rng.integer((std::int64_t)0, (std::int64_t)A.size());
@@ -43,12 +36,6 @@ void test_random_persistent_lazy_array_operations(const int N, const std::uint64
 	}
 	
 	std::cout << "OK\n";
-}
-
-template <persistent_lazy_binary_tree_concept Tree, map_monoid_concept MM>
-void test_persistent_lazy_binary_tree_array() {
-    test_random_persistent_lazy_array_operations<persistent_lazy_binary_tree_array<Tree>, MM>(0, 123);
-    test_random_persistent_lazy_array_operations<persistent_lazy_binary_tree_array<Tree>, MM>(100, 123);
 }
 
 } // namespace stk::test

@@ -8,10 +8,11 @@
 
 namespace stk::test {
 
-template <class Array>
+template <class Array, class Query>
 void test_random_array_operations(const int N, const std::uint64_t seed) {
 	using T = Array::key_type;
 	using Context = array_context<T>;
+	using State = array_state;
 	
 	Array A;
 	naive_array<T> B;
@@ -22,25 +23,18 @@ void test_random_array_operations(const int N, const std::uint64_t seed) {
 		q.execute(A, B, context);
 	}
 	
-	using query_generator_type = variant_query<
-		query_insert<T, false>, 
-		query_erase<false>,
-		query_set<T, false>, 
-		query_get
-	>;
+	using query_type = Query;
 	static_assert(
 		query_concept<
-			query_generator_type,
-			array_context<T>,
-			array_state
+			query_type,
+			Context,
+			State
 		>
 	);
 	
-	query_generator_type qgen;
-	
 	for(int i = 0; i < 10000; ++i) {
-		array_state state{A.size()};
-		auto query = qgen.generate(context, state);
+		State state{A.size()};
+		query_type query = query_type::generate(context, state);
 		query.execute(A, B, context);
 	}
 	
@@ -49,12 +43,6 @@ void test_random_array_operations(const int N, const std::uint64_t seed) {
 	}
 	
 	std::cout << "OK\n";
-}
-	
-template <binary_tree_concept Tree>
-void test_binary_tree_array() {
-	test_random_array_operations<binary_tree_array<Tree>>(0, 123);
-	test_random_array_operations<binary_tree_array<Tree>>(1000, 1234);
 }
 	
 } // namespace stk::test

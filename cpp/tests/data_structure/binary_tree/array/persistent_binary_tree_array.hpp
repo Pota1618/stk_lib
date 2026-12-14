@@ -5,7 +5,7 @@
 
 namespace stk::test {
 
-template <class Array>
+template <class Array, class Query>
 void test_random_persistent_array_operations(const int N, const std::uint64_t seed) {
     using T = Array::key_type;
     using Context = array_context<T>;
@@ -21,12 +21,7 @@ void test_random_persistent_array_operations(const int N, const std::uint64_t se
         B[0].insert(i, x);
     }
     
-    using query_type = variant_query<
-        persistent_array_query<query_insert<T, true>>,
-        persistent_array_query<query_erase<true>>,
-        persistent_array_query<query_get>,
-        persistent_array_query<query_set<T, true>>
-    >;
+    using query_type = Query;
     
     for(int i = 0; i < 100; ++i) {
         std::int64_t time = context.rng.integer((std::int64_t)0, (std::int64_t)A.size());
@@ -40,12 +35,6 @@ void test_random_persistent_array_operations(const int N, const std::uint64_t se
 	}
 	
 	std::cout << "OK\n";
-}
-
-template <persistent_binary_tree_concept Tree>
-void test_persistent_binary_tree_array() {
-    test_random_persistent_array_operations<persistent_binary_tree_array<Tree>>(0, 421);
-    test_random_persistent_array_operations<persistent_binary_tree_array<Tree>>(100, 421);
 }
 
 } // namespace stk::test
