@@ -1,7 +1,8 @@
 #include "tests/data_structure/binary_tree/array/binary_tree_array.hpp"
-#include "tests/data_structure/binary_tree/array/lazy_binary_tree_array.hpp"
 #include "tests/data_structure/binary_tree/array/persistent_binary_tree_array.hpp"
-#include "tests/data_structure/binary_tree/array/persistent_lazy_binary_tree_array.hpp"
+
+#include "stk/data_structure/binary_tree/array/persistent_binary_tree_array.hpp"
+#include "stk/data_structure/binary_tree/array/persistent_lazy_binary_tree_array.hpp"
 #include "stk/data_structure/binary_tree/tree/randomized_tree.hpp"
 
 #include "stk/math/algebraic_structures.hpp"
@@ -68,8 +69,8 @@ int main() {
 		
 		using context_type = st::lazy_array_context<map_monoid_type>;
 		
-		stk::test::test_random_lazy_array_operations<array_type, query_type, context_type>(0, 123);
-		stk::test::test_random_lazy_array_operations<array_type, query_type, context_type>(1000, 1234);
+		stk::test::test_random_array_operations<array_type, query_type, context_type>(0, 123);
+		stk::test::test_random_array_operations<array_type, query_type, context_type>(1000, 1234);
 	}
 	
 	// reversible lazy array
@@ -92,8 +93,8 @@ int main() {
 		
 		using context_type = st::lazy_array_context<map_monoid_type>;
 		
-		stk::test::test_random_lazy_array_operations<array_type, query_type, context_type>(0, 123);
-		stk::test::test_random_lazy_array_operations<array_type, query_type, context_type>(1000, 1234);
+		stk::test::test_random_array_operations<array_type, query_type, context_type>(0, 123);
+		stk::test::test_random_array_operations<array_type, query_type, context_type>(1000, 1234);
 	}
 	
 	// persistent array
@@ -156,8 +157,8 @@ int main() {
 		
     	using context_type = st::lazy_array_context<map_monoid_type>;
 		
-    	stk::test::test_random_persistent_lazy_array_operations<array_type, query_type, context_type>(0, 123);
-    	stk::test::test_random_persistent_lazy_array_operations<array_type, query_type, context_type>(100, 123);
+    	stk::test::test_random_persistent_array_operations<array_type, query_type, context_type>(0, 123);
+    	stk::test::test_random_persistent_array_operations<array_type, query_type, context_type>(100, 123);
 	}
 	
 	// persistent reversible lazy array
@@ -180,7 +181,7 @@ int main() {
 		
 		using context_type = st::lazy_array_context<map_monoid_type>;
 		
-    	stk::test::test_random_persistent_lazy_array_operations<array_type, query_type, context_type>(0, 123);
-    	stk::test::test_random_persistent_lazy_array_operations<array_type, query_type, context_type>(100, 123);
+    	stk::test::test_random_persistent_array_operations<array_type, query_type, context_type>(0, 123);
+    	stk::test::test_random_persistent_array_operations<array_type, query_type, context_type>(100, 123);
 	}
 }

@@ -1,6 +1,5 @@
 #pragma once
 
-#include "stk/data_structure/binary_tree/array/binary_tree_array.hpp"
 #include "tests/support/naive_array.hpp"
 #include "tests/support/array_query.hpp"
 
