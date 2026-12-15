@@ -6,9 +6,9 @@
 template <binary_tree_concept Tree>
 class BinaryTreeMap {
 private:
-	using key_type = BinaryTreeSet<Tree>::node_type::key_type;
-	using val_type = BinaryTreeSet<Tree>::node_type::val_type;
-	BinaryTreeSet<Tree> st;
+	using key_type = binary_tree_set<Tree>::node_type::key_type;
+	using val_type = binary_tree_set<Tree>::node_type::val_type;
+	binary_tree_set<Tree> st;
 public:
 	struct Iterator {
 		int64_t idx;
