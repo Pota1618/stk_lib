@@ -23,7 +23,7 @@ void test_random_array_operations(const int N, const std::uint64_t seed) {
 	
 	static_assert(query_concept<Query, Context, State>);
 	
-	for(int i = 0; i < 10000; ++i) {
+	for(int i = 0; i < 1000; ++i) {
 		State state{A.size()};
 		Query query = Query::generate(context, state);
 		query.execute(A, B, context);

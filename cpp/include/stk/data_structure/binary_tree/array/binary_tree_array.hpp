@@ -3,6 +3,7 @@
 #include <cassert>
 
 #include "../internal/binary_tree_concepts.hpp"
+#include "../internal/binary_tree_iterator.hpp"
 
 namespace stk {
 
@@ -13,46 +14,35 @@ public:
     using node_type = tree_type::node_type;
     using node_ptr_type = tree_type::node_ptr_type;
     using key_type = node_type::key_type;
-protected:
-    node_ptr_type root;
-public:
-    struct Iterator {
-		int64_t idx;
-		const binary_tree_array* ptr;
-		
-		Iterator(int64_t _idx, const binary_tree_array* _ptr) : idx(_idx), ptr(_ptr) {}
-		bool operator==(const Iterator& other) const { return idx == other.idx && ptr == other.ptr; }
-		bool operator!=(const Iterator& other) const { return !(*this==other); }
-		void operator++() { assert(idx < node_type::size(ptr->root)); ++idx; }
-		void operator--() { assert(0 < idx); --idx; }
-		key_type operator*() const { return ptr->get(idx); }
-	};
+    using iterator_type = binary_tree_iterator<binary_tree_array>;
     
+protected:
+    friend class internal::binary_tree_root_access;
+    node_ptr_type root;
+
+public:
     binary_tree_array() : root(nullptr) {}
     explicit binary_tree_array(node_ptr_type root) : root(root) {}
     explicit binary_tree_array(const std::vector<key_type>& vec) : root(nullptr) {
         root = build(vec, 0, (int64_t)vec.size());
     }
     
-    node_ptr_type get_root() const { return root; }
-    void set_root(node_ptr_type new_root) { root = new_root; }
-    
     int64_t size() const { return node_type::size(root); }
-    Iterator begin() const { return Iterator(0, this); }
-    Iterator end() const { return Iterator(size(), this); }
+    iterator_type begin() const { return iterator_type(0, this); }
+    iterator_type end() const { return iterator_type(size(), this); }
     
-    key_type get(int64_t idx) const {
+    const key_type& get(int64_t idx) const {
         assert(0 <= idx && idx < size());
         node_ptr_type node = tree_type::get(root, idx);
         return node->key;
     }
     
-    Iterator insert(int64_t idx, const key_type& x) {
+    iterator_type insert(int64_t idx, const key_type& x) {
         assert(0 <= idx && idx <= size());
         auto [l, r] = tree_type::split(root, idx);
         l = tree_type::merge(l, std::make_shared<node_type>(x));
         root = tree_type::merge(l, r);
-        return Iterator(idx, this);
+        return iterator_type(idx, this);
     }
     
     void erase(int64_t idx) {

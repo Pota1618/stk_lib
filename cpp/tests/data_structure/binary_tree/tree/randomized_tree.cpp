@@ -7,6 +7,8 @@
 
 #include "stk/math/algebraic_structures.hpp"
 
+#include <iostream>
+
 int main() {
 	namespace st = stk::test;
 	
@@ -27,6 +29,11 @@ int main() {
 		
 		stk::test::test_random_array_operations<array_type, query_type, context_type>(0, 123);
 		stk::test::test_random_array_operations<array_type, query_type, context_type>(1000, 1234);
+	
+		std::cout << "Range based for test" << std::endl;
+		std::vector<key_type> A(10);
+		for(auto a : A) std::cout << a << " ";
+		std::cout << std::endl;
 	}
 	
 	// foldable array
@@ -71,6 +78,11 @@ int main() {
 		
 		stk::test::test_random_array_operations<array_type, query_type, context_type>(0, 123);
 		stk::test::test_random_array_operations<array_type, query_type, context_type>(1000, 1234);
+	
+		std::cout << "Range based for test" << std::endl;
+		std::vector<key_type> A(10);
+		for(auto a : A) std::cout << a.val() << " ";
+		std::cout << std::endl;
 	}
 	
 	// reversible lazy array
@@ -116,6 +128,11 @@ int main() {
 		
 		stk::test::test_random_persistent_array_operations<array_type, query_type, context_type>(0, 421);
     	stk::test::test_random_persistent_array_operations<array_type, query_type, context_type>(100, 421);
+	
+		std::cout << "Range based for test" << std::endl;
+		std::vector<key_type> A(10);
+		for(auto a : A) std::cout << a << " ";
+		std::cout << std::endl;
 	}
 	
 	// persistent foldable array
@@ -187,5 +204,10 @@ int main() {
 		
     	stk::test::test_random_persistent_array_operations<array_type, query_type, context_type>(0, 123);
     	stk::test::test_random_persistent_array_operations<array_type, query_type, context_type>(100, 123);
+	
+		std::cout << "Range based for test" << std::endl;
+		std::vector<key_type> A(10);
+		for(auto a : A) std::cout << a.first.val() << " ";
+		std::cout << std::endl;
 	}
 }

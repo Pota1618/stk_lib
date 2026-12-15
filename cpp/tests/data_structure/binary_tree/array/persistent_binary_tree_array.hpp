@@ -22,7 +22,7 @@ void test_random_persistent_array_operations(const int N, const std::uint64_t se
     
     using query_type = Query;
     
-    for(int i = 0; i < 100; ++i) {
+    for(int i = 0; i < 1000; ++i) {
         std::int64_t time = context.rng.integer((std::int64_t)0, (std::int64_t)A.size());
         persistent_array_state state{A, B, (std::int64_t)A.size(), time};
         auto query = query_type::generate(context, state);

@@ -14,6 +14,8 @@ public:
 	using node_ptr_type = std::shared_ptr<typename tree_type::node_type>;
 	using key_type = node_type::key_type;
 	using lazy_type = node_type::lazy_type;
+	using iterator_type = Base::iterator_type;
+	
 public:
 	lazy_binary_tree_array() : Base() {}
 	explicit lazy_binary_tree_array(node_ptr_type root) : Base(std::move(root)) {}
