@@ -29,19 +29,22 @@ public:
 	iterator_type begin() const { return iterator_type(0, this); }
 	iterator_type end() const { return iterator_type(size(), this); }
 	
-	iterator_type insert(const key_type& key) {
+	std::pair<iterator_type, bool> insert(const key_type& key) {
 		iterator_type res = lower_bound(key);
 		if(res == end() || *res != key) {
 			root = tree_type::insert(root, res.get_idx(), std::make_shared<node_type>(key));
+			return std::make_pair(res, true);
 		}
-		return res;
+		return std::make_pair(res, false);
 	}
 	
-	void erase(const key_type& key) {
+	std::int64_t erase(const key_type& key) {
 		iterator_type it = lower_bound(key);
 		if(it != end() && *it == key) {
 			root = tree_type::erase(root, it.get_idx());
+			return 1;
 		}
+		return 0;
 	}
 	
 	key_type get(int64_t k) {
@@ -68,6 +71,12 @@ public:
 	int64_t count(const key_type& key) const {
 		iterator_type it = lower_bound(key);
 		return it != end() && *it == key;
+	}
+	
+	iterator_type find(const key_type& x) {
+		auto it = lower_bound(x);
+		if(it == end() || *it != x) return end();
+		else return it;
 	}
 	
 private:

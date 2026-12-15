@@ -13,7 +13,7 @@ public:
     using node_type = tree_type::node_type;
     using key_type = node_type::key_type;
     using node_ptr_type = tree_type::node_ptr_type;
-    using iterator_type = binary_tree_iterator<persistent_binary_tree_set>;
+    using iterator_type = const_binary_tree_iterator<persistent_binary_tree_set>;
 private:
     friend class internal::binary_tree_root_access;
     
@@ -26,6 +26,12 @@ public:
     int64_t size() const { return node_type::size(root); }
     iterator_type begin() const { return iterator_type(0, this); }
     iterator_type end() const { return iterator_type(size(), this); }
+    
+    iterator_type lower_bound(const key_type& x) {
+        set_root(tree, root);
+        auto it = tree.lower_bound(x);
+        return iterator_type(it.get_idx(), this);
+    }
     
     const key_type& get(int64_t idx) const {
 		assert(0 <= idx && idx < size());

@@ -1,9 +1,9 @@
 #pragma once
 
-#include "tests/support/naive_array.hpp"
-#include "tests/support/array_query.hpp"
+#include "tests/support/array/naive.hpp"
+#include "tests/support/array/query.hpp"
 
-namespace stk::test {
+namespace stk::test::array {
 
 template <class Array, class Query, class Context>
 void test_random_persistent_array_operations(const int N, const std::uint64_t seed) {
@@ -36,4 +36,4 @@ void test_random_persistent_array_operations(const int N, const std::uint64_t se
 	std::cout << "OK\n";
 }
 
-} // namespace stk::test
+} // namespace stk::test::array

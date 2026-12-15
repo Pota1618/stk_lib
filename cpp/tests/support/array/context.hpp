@@ -5,7 +5,7 @@
 
 #include <map>
 
-namespace stk::test {
+namespace stk::test::array {
 	
 template <class Key>
 struct array_context {
@@ -41,6 +41,7 @@ struct persistent_array_state {
     const std::vector<Expected>& expected;
 	std::int64_t history_size;
     std::int64_t time;
+	array_state make_non_persistent() const { return array_state{(std::int64_t)expected[time].size()}; }
 };
 
-} // namespace stk::test
+} // namespace stk::test::array

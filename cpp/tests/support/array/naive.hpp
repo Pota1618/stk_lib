@@ -4,7 +4,7 @@
 #include <vector>
 #include <cstddef>
 
-namespace stk::test {
+namespace stk::test::array {
 
 template<class T>
 class naive_array {
@@ -44,4 +44,4 @@ public:
     const std::vector<T>& data() const { return data_; }
 };
 
-} // namespace stk::test
+} // namespace stk::test::array
