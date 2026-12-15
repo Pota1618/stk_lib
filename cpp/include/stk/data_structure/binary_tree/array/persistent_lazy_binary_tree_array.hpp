@@ -14,9 +14,10 @@ public:
 	using node_ptr_type = std::shared_ptr<typename tree_type::node_type>;
 	using key_type = node_type::key_type;
 	using lazy_type = node_type::lazy_type;
-	using iterator_type = binary_tree_iterator<persistent_lazy_binary_tree_array>;
+	using iterator_type = const_binary_tree_iterator<persistent_lazy_binary_tree_array>;
 	
 private:
+	friend class internal::binary_tree_root_access;
 	node_ptr_type root;
 	static inline lazy_binary_tree_array<Tree> tree;
 	
@@ -30,6 +31,12 @@ public:
 	int64_t size() const { return node_type::size(root); }
 	iterator_type begin() const { return iterator_type(0, this); }
 	iterator_type end() const { return iterator_type(size(), this); }
+	
+	key_type get(int64_t idx) {
+		assert(0 <= idx && idx < size());
+		auto node = tree_type::get(root, idx);
+		return node->key;
+	}
 	
 	const key_type& get(int64_t idx) const {
 		assert(0 <= idx && idx < size());

@@ -12,20 +12,30 @@ public:
     using node_type = tree_type::node_type;
     using node_ptr_type = tree_type::node_ptr_type;
     using key_type = node_type::key_type;
-    using iterator_type = binary_tree_iterator<persistent_binary_tree_array>;
+    using iterator_type = const_binary_tree_iterator<persistent_binary_tree_array>;
     
 private:
+    friend class internal::binary_tree_root_access;
     node_ptr_type root;
     static inline binary_tree_array<Tree> tree;
     
 public:
     persistent_binary_tree_array() : root(nullptr) {}
     explicit persistent_binary_tree_array(node_ptr_type new_root) : root(new_root) {}
+    explicit persistent_binary_tree_array(const std::vector<key_type>& vec) : root(nullptr) {
+        root = get_root(binary_tree_array<Tree>(vec));
+    }
     
     int64_t size() const { return node_type::size(root); }
 	iterator_type begin() const { return iterator_type(0, this); }
 	iterator_type end() const { return iterator_type(size(), this); }
 	
+    key_type get(int64_t idx) {
+		assert(0 <= idx && idx < size());
+		auto node = tree_type::get(root, idx);
+		return node->key;
+	}
+    
     const key_type& get(int64_t idx) const {
 		assert(0 <= idx && idx < size());
 		auto node = tree_type::get(root, idx);

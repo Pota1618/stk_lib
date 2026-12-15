@@ -15,12 +15,13 @@ public:
 	using node_type = Tree::node_type;
 	using key_type = node_type::key_type;
 	using node_ptr_type = Tree::node_ptr_type;
-	using iterator_type = binary_tree_iterator<binary_tree_set>;
+	using iterator_type = const_binary_tree_iterator<binary_tree_set>;
+	
 private:
 	// アクセス用クラスを friend にすることで、アクセス用クラスを継承して root を触れるようになる
 	friend class internal::binary_tree_root_access;
-	
 	node_ptr_type root;
+	
 public:
 	binary_tree_set() : root(nullptr) {}
 	
@@ -41,6 +42,11 @@ public:
 		if(it != end() && *it == key) {
 			root = tree_type::erase(root, it.get_idx());
 		}
+	}
+	
+	key_type get(int64_t k) {
+		assert(0 <= k && k < size());
+		return tree_type::get(root, k)->key;
 	}
 	
 	const key_type& get(int64_t k) const {
