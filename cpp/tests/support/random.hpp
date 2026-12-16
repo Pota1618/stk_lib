@@ -23,6 +23,8 @@ public:
             std::numeric_limits<Int>::max()
         )(engine_);
     }
+    
+    bool boolean() { return (bool)integer<int>(0, 2); }
         
     // [l, r)
     template<class Int>

@@ -1,6 +1,7 @@
 #pragma once
 
 #include <set>
+#include <cstdint>
 
 namespace stk::test::set {
 
@@ -9,7 +10,6 @@ struct naive_set {
     std::set<T> data_;
     
     using data_type = std::set<T>;
-    using iterator_type = std::set<T>::iterator;
     
     naive_set(const data_type& data) : data_(data) {}
     
@@ -17,8 +17,12 @@ struct naive_set {
         return data_.insert(x);
     }
     auto erase(const T& x) {
-        return data_.erase(x);
+        return (std::int64_t)data_.erase(x);
     }
+    std::int64_t count(const T& x) {
+        return (std::int64_t) data_.count(x);
+    }
+    
 };
 
 } // namespace stk::test::set

@@ -27,7 +27,7 @@ public:
 	binary_tree_set() : root(nullptr) {}
 	binary_tree_set(const std::set<key_type>& st) {
 		for(const auto& x : st) {
-			tree_type::merge(root, std::make_shared<node_type>(x));
+			root = tree_type::merge(root, std::make_shared<node_type>(x));
 		}
 	}
 	

@@ -1,19 +1,30 @@
 #pragma once
 
+#include "tests/support/persistent_query.hpp"
+
 namespace stk::test::set {
 
-template <class T>
+template <class T, bool Persistent = false>
 struct query_insert {
     T key;
     
-    using query_type = query_insert;
+    using query_type = query_insert<T, Persistent>;
+    static constexpr bool is_persistent = Persistent;
     
     template <class State>
     static bool available(const State&) { return true; }
     
     template <class Context, class State>
-    static query_type generate(Context& context, const State&) {
-        return query_type{ context.key_gen(context.rng) };
+    static query_type generate(Context& context, const State& state) {
+        if(context.rng.boolean() && state.actual.size()) {
+            // insert existing elements
+            std::int64_t idx = context.rng.integer((std::int64_t)0, state.actual.size());
+            return query_type { .key = state.actual.get(idx) };
+        }
+        else {
+            // insert random value
+            return query_type{ .key = context.key_gen(context.rng) };
+        }
     }
     
     template <class Actual, class Expected, class Context>
@@ -23,6 +34,59 @@ struct query_insert {
         assert(*it_a == *it_b);
         assert(inserted_a == inserted_b);
     }
+    
+    template <class Actual, class Expected, class Context>
+	std::pair<Actual, Expected> execute(Actual& actual, Expected& expected, Context&) const 
+	requires is_persistent {
+        auto new_b = expected;
+        new_b.insert(key);
+        return std::make_pair(actual.insert(key), new_b);
+    }
 };
+
+template <class T, bool Persistent = false>
+struct query_erase {
+    T key;
+    
+    using query_type = query_erase;
+    static constexpr bool is_persistent = Persistent;
+    
+    template <class State>
+    static bool available(const State&) { return true; }
+    
+    template <class Context, class State>
+    static query_type generate(Context& context, const State& state) {
+        if(context.rng.boolean() && state.actual.size()) {
+            // erase existing elements
+            std::int64_t idx = context.rng.integer((std::int64_t)0, state.actual.size());
+            return query_type { .key = state.actual.get(idx) };
+        }
+        else {
+            // erase random value
+            return query_type{ .key = context.key_gen(context.rng) };
+        }
+    }
+    
+    template <class Actual, class Expected, class Context>
+    void execute(Actual& actual, Expected& expected, Context&) const {
+        auto cnt_a = actual.erase(key);
+        auto cnt_b = expected.erase(key);
+        assert(cnt_a == cnt_b);
+    }
+    
+    template <class Actual, class Expected, class Context>
+	std::pair<Actual, Expected> execute(Actual& actual, Expected& expected, Context&) const 
+	requires is_persistent {
+        auto new_b = expected;
+        new_b.erase(key);
+        return std::make_pair(actual.erase(key), new_b);
+    }
+};
+
+template <class Key>
+using query_persistent_insert = persistent_query<query_insert<Key, true>>;
+
+template <class Key>
+using query_persistent_erase = persistent_query<query_erase<Key, true>>;
 
 } // namespace stk::test::set

@@ -22,6 +22,9 @@ private:
 public:
     persistent_binary_tree_set() : root(nullptr) {}
     explicit persistent_binary_tree_set(node_ptr_type new_root) : root(new_root) {}
+    explicit persistent_binary_tree_set(const std::set<key_type>& st) {
+        root = get_root(binary_tree_set<Tree>(st));
+    }
     
     int64_t size() const { return node_type::size(root); }
     iterator_type begin() const { return iterator_type(0, this); }
