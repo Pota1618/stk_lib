@@ -26,7 +26,7 @@ public:
 		
 		if(xor_shift() % (uint64_t)(Node::size(l) + Node::size(r)) < (uint64_t)Node::size(l)) {
 			if constexpr (node_type::enable_path_copying) 
-				l->right = merge(node_type::duplicate_node(l->right), node_type::duplicate_node(r));
+				l->right = merge(node_type::duplicate_node(l->right), r);
 			else 
 				l->right = merge(l->right, r);
 			l->update();
@@ -34,7 +34,7 @@ public:
 		}
 		else {
 			if constexpr (node_type::enable_path_copying)
-				r->left = merge(node_type::duplicate_node(l), node_type::duplicate_node(r->left));
+				r->left = merge(l, node_type::duplicate_node(r->left));
 			else
 				r->left = merge(l, r->left);
 			r->update();
