@@ -4,76 +4,12 @@
 #include "stk/data_structure/binary_tree/persistent_binary_tree_set.hpp"
 #include "stk/data_structure/binary_tree/tree/randomized_tree.hpp"
 
-#include "tests/support/random.hpp"
-#include "tests/support/value_generator.hpp"
+#include "tests/support/set/naive.hpp"
+#include "tests/support/set/context.hpp"
 
 #include <iostream>
-#include <set>
 
-namespace stk::test {
-    
-struct set_state {};
-
-template <class Key>
-struct set_context {
-    random_generator rng;
-    value_generator<Key> key_gen;
-    explicit set_context(std::uint64_t seed) : rng(seed) {}
-};
-
-template <class T>
-struct naive_set {
-    std::set<T> data_;
-    using iterator_type = std::set<T>::iterator;
-    auto insert(const T& x) {
-        return data_.insert(x);
-    }
-    auto erase(const T& x) {
-        return data_.erase(x);
-    }
-};
-
-template <class T>
-struct query_insert {
-    T key;
-    
-    using query_type = query_insert;
-    
-    template <class State>
-    static bool available(const State&) { return true; }
-    
-    template <class Context, class State>
-    static query_type generate(Context& context, const State&) {
-        return query_type{ context.key_gen(context.rng) };
-    }
-    
-    template <class Actual, class Expected, class Context>
-    void execute(Actual& actual, Expected& expected, Context&) const {
-        auto [it_a, inserted_a] = actual.insert(key);
-        auto [it_b, inserted_b] = expected.insert(key);
-        assert(*it_a == *it_b);
-        assert(inserted_a == inserted_b);
-    }
-};
-    
-template <class Set, class Query, class Context>
-void test_random_set_operations(const std::uint64_t seed) {
-    using T = Set::key_type;
-    using State = set_state;
-    
-    Set A;
-    naive_set<T> B;
-    
-    Context context(seed);
-    
-    // static_assert(query_concept<Query, Context, State>);
-    
-    for(int i = 0; i < 4; ++i) {
-        State state{};
-        Query query = Query::generate(context, state);
-        query.execute(A, B, context);
-    }
-}
+namespace stk::test::set {
 
 void test_binary_tree_set() {
     using namespace std;
@@ -181,4 +117,4 @@ void test_persistent_binary_tree_set() {
     }
 }
 
-} // namespace stk::test
+} // namespace stk::test::set

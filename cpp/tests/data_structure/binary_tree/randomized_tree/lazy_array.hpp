@@ -1,0 +1,90 @@
+#pragma once
+
+#include "stk/data_structure/binary_tree/array/lazy_binary_tree_array.hpp"
+#include "stk/data_structure/binary_tree/tree/randomized_tree.hpp"
+
+#include "tests/data_structure/test_random_operations.hpp"
+
+#include "tests/support/array/context.hpp"
+#include "tests/support/array/query.hpp"
+#include "tests/support/array/naive.hpp"
+
+#include "stk/math/algebraic_structures.hpp"
+#include <iostream>
+
+namespace stk::test {
+
+void randomized_tree_lazy_array_test() {
+    namespace st = stk::test::array;
+    
+    random_generator rng;
+	
+	// lazy array
+	{
+		using map_monoid_type = stk::range_affine_range_sum<stk::modint998244353>;
+		using tree_type = stk::lazy_randomized_tree<map_monoid_type>;
+		using array_type = stk::lazy_binary_tree_array<tree_type>;
+		
+		using key_type = map_monoid_type::data_monoid::value_type;
+		using naive_type = st::naive_array<key_type>;
+		
+		using lazy_type = map_monoid_type::lazy_monoid::value_type;
+		using query_type = stk::test::variant_query<
+			st::query_insert<key_type, false>, 
+			st::query_erase<false>, 
+			st::query_set<key_type, false>, 
+			st::query_get,
+			st::query_apply<lazy_type, false>,
+			st::query_prod
+		>;
+		
+		using context_type = st::lazy_array_context<map_monoid_type>;
+		using state_type = st::array_state;
+		
+		const auto test_func = stk::test::test_random_operations<array_type, naive_type, query_type, context_type, state_type>;
+		test_func({}, 123);
+        {
+            std::vector<key_type> vec;
+            value_generator<key_type> gen;
+            for(int i = 0; i < 1000; ++i) vec.emplace_back(gen(rng));
+            test_func(vec, 1234);
+        }
+	}
+	
+	// reversible lazy array
+	{
+		using map_monoid_type = stk::range_set_range_composite<stk::modint998244353>;
+		using tree_type = stk::reversible_lazy_randomized_tree<map_monoid_type>;
+		using array_type = stk::lazy_binary_tree_array<tree_type>;
+		
+		using key_type = map_monoid_type::data_monoid::value_type;
+		using naive_type = st::naive_array<key_type>;
+		
+		using lazy_type = map_monoid_type::lazy_monoid::value_type;
+		using query_type = stk::test::variant_query<
+			st::query_insert<key_type, false>, 
+			st::query_erase<false>, 
+			st::query_set<key_type, false>, 
+			st::query_get,
+			st::query_apply<lazy_type, false>,
+			st::query_prod,
+			st::query_reverse<false>
+		>;
+		
+		using context_type = st::lazy_array_context<map_monoid_type>;
+		using state_type = st::array_state;
+		
+		const auto test_func = stk::test::test_random_operations<array_type, naive_type, query_type, context_type, state_type>;
+		test_func({}, 123);
+        {
+            std::vector<key_type> vec;
+            value_generator<key_type> gen;
+            for(int i = 0; i < 1000; ++i) vec.emplace_back(gen(rng));
+            test_func(vec, 1234);
+        }
+	}
+    
+    std::cout << "OK : randomized tree lazy array test\n";
+}
+
+} // namespace stk::test

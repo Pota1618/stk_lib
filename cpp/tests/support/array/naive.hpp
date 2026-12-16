@@ -11,6 +11,7 @@ class naive_array {
     std::vector<T> data_;
 
 public:
+    using data_type = std::vector<T>;
     using value_type = T;
     using size_type = std::size_t;
 

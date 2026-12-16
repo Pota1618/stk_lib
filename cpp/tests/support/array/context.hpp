@@ -33,6 +33,8 @@ struct lazy_array_context : public foldable_array_context<typename MM::data_mono
 
 struct array_state {
 	std::int64_t size;
+	template <class Actual, class Expected>
+	array_state(const Actual&, const Expected& expected) : size((std::int64_t)expected.size()) {}
 };
 
 template <class Actual, class Expected>
@@ -41,7 +43,10 @@ struct persistent_array_state {
     const std::vector<Expected>& expected;
 	std::int64_t history_size;
     std::int64_t time;
-	array_state make_non_persistent() const { return array_state{(std::int64_t)expected[time].size()}; }
+	
+	persistent_array_state(const std::vector<Actual>& a, const std::vector<Expected>& b, std::int64_t t) 
+		: actual(a), expected(b), history_size((std::int64_t)b.size()), time(t) {}
+	array_state make_non_persistent() const { return array_state(actual[time], expected[time]); }
 };
 
 } // namespace stk::test::array

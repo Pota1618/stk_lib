@@ -1,6 +1,5 @@
 #pragma once
 
-#include "../variant_query.hpp"
 #include <cstdint>
 
 namespace stk::test::array {

@@ -2,6 +2,7 @@
 
 #include <cassert>
 #include <memory>
+#include <set>
 
 #include "internal/binary_tree_concepts.hpp"
 #include "internal/binary_tree_iterator.hpp"
@@ -24,6 +25,11 @@ private:
 	
 public:
 	binary_tree_set() : root(nullptr) {}
+	binary_tree_set(const std::set<key_type>& st) {
+		for(const auto& x : st) {
+			tree_type::merge(root, std::make_shared<node_type>(x));
+		}
+	}
 	
 	int64_t size() const { return node_type::size(root); }
 	iterator_type begin() const { return iterator_type(0, this); }
