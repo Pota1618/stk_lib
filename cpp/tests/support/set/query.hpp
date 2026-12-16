@@ -83,10 +83,45 @@ struct query_erase {
     }
 };
 
+template <class T>
+struct query_prod {
+    T lx, rx;
+    
+    using query_type = query_prod;
+    
+    template <class State>
+    static bool available(const State&) { return true; }
+    
+    template <class Context, class State>
+    static query_type generate(Context& context, const State&) {
+        auto l = context.key_gen(context.rng);
+        auto r = context.key_gen(context.rng);
+        if(l > r) std::swap(l, r);
+        return query_type{ l, r };
+    }
+    
+    template <class Actual, class Expected, class Context>
+    void execute(Actual& actual, Expected& expected, Context&) const {
+        auto res_a = actual.prod(lx, rx);
+        auto res_b = Context::key_monoid::e();
+        {
+            auto it_r = expected.lower_bound(rx);
+            for(auto it = expected.lower_bound(lx); it != it_r; ++it) {
+                res_b = Context::key_monoid::op(*it, res_b);
+            }
+        }
+        // std::cout << res_a << std::endl;
+        assert(res_a == res_b);
+    }
+};
+
 template <class Key>
 using query_persistent_insert = persistent_query<query_insert<Key, true>>;
 
 template <class Key>
 using query_persistent_erase = persistent_query<query_erase<Key, true>>;
+
+template <class Key>
+using query_persistent_prod = persistent_query<query_prod<Key>>;
 
 } // namespace stk::test::set

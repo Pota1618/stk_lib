@@ -23,6 +23,10 @@ struct naive_set {
         return (std::int64_t) data_.count(x);
     }
     
+    auto lower_bound(const T& x) {
+        return data_.lower_bound(x);
+    }
+    
 };
 
 } // namespace stk::test::set

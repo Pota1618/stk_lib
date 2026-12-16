@@ -8,20 +8,24 @@
 #include "tests/support/set/query.hpp"
 #include "tests/support/variant_query.hpp"
 
+#include "stk/math/algebraic_structures.hpp"
+
 #include <iostream>
 
 namespace stk::test {
 
 void randomized_tree_persistent_set_test() {
-    using Key = int;
-    using Tree = stk::persistent_randomized_tree<Key>;
+    using M = add_monoid<int>;
+    using Key = M::value_type;
+    using Tree = stk::persistent_foldable_randomized_tree<M>;
     using Set = stk::persistent_binary_tree_set<Tree>;
     using NaiveSet = stk::test::set::naive_set<Key>;
     using Query = stk::test::variant_query<
         stk::test::set::query_persistent_insert<Key>,
-        stk::test::set::query_persistent_erase<Key>
+        stk::test::set::query_persistent_erase<Key>,
+        stk::test::set::query_persistent_prod<Key>
     >;
-    using Context = stk::test::set::set_context<Key>;
+    using Context = stk::test::set::foldable_set_context<M>;
     using State = stk::test::set::persistent_set_state<Set, NaiveSet>;
     
     auto test_func = stk::test::test_random_persistent_operations<Set, NaiveSet, Query, Context, State>;

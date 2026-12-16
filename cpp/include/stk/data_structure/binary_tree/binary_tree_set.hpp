@@ -64,7 +64,7 @@ public:
 	}
 	
 	iterator_type lower_bound(const key_type& key) const {
-		int64_t idx = lower_bound(this->root, key);
+		int64_t idx = lower_bound_impl(this->root, key);
 		return idx == node_type::size(this->root) ? end() : iterator_type(idx, this);
 	}
 	
@@ -85,14 +85,30 @@ public:
 		else return it;
 	}
 	
+	// key をモノイドとしたときの l 以上 r 以下の要素すべての積
+	key_type prod(const key_type& lx, const key_type& rx) 
+	requires foldable_binary_tree_concept<tree_type> {
+		int64_t l = lower_bound_impl(root, lx);
+		int64_t r = lower_bound_impl(root, rx);
+        
+		if(l >= r) return node_type::key_monoid::e();
+		
+		node_ptr_type nl, nm, nr;
+		std::tie(nl, nm) = tree_type::split(root, l);
+		std::tie(nm, nr) = tree_type::split(nm, r-l);
+		auto res = nm->prod;
+		root = tree_type::merge(tree_type::merge(nl, nm), nr);
+		return res;
+    }
+	
 private:
-	int64_t lower_bound(node_ptr_type tree, const key_type& key) const {
+	int64_t lower_bound_impl(node_ptr_type tree, const key_type& key) const {
 		if(tree == nullptr) return 0;
 		
 		if(tree->key < key) 
-			return node_type::size(tree->left) + lower_bound(tree->right, key) + 1;
+			return node_type::size(tree->left) + lower_bound_impl(tree->right, key) + 1;
 		else
-			return lower_bound(tree->left, key);
+			return lower_bound_impl(tree->left, key);
 	}
 };
 

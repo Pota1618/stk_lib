@@ -52,6 +52,13 @@ public:
         tree.erase(key);
         return persistent_binary_tree_set(get_root(tree));
     }
+    
+    // key をモノイドとしたときの l 以上 r 以下の要素すべての積
+    key_type prod(const key_type& lx, const key_type& rx) const 
+    requires foldable_binary_tree_concept<Tree> {
+		set_root(tree, node_type::duplicate_node(root));
+		return tree.prod(lx, rx);
+    }
 };
 
 } // namespace stk
