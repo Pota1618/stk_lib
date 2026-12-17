@@ -1,2 +1,14 @@
 .DS_Store
 .vscode/*
+playground/
+
+*.exe
+*.o
+*.obj
+*.out
+*.a
+*.so
+*.dll
+*.lib
+*.pdb
+*.ilk
