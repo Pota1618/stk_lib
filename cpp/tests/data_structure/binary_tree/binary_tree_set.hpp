@@ -15,7 +15,7 @@ void test_binary_tree_set() {
     using namespace std;
     
     using T = int;
-    using Set = stk::binary_tree_set<stk::randomized_tree<T>>;
+    using Set = stk::binary_tree_set<stk::randomized_tree<T>, true>;
     using Iterator = stk::const_binary_tree_iterator<Set>;
     
     Set st;
@@ -28,9 +28,39 @@ void test_binary_tree_set() {
             T x; cin >> x;
             st.insert(x);
         }
+        else if(command == "insertall") {
+            int n; cin >> n;
+            while(n--) {
+                T x; cin >> x;
+                st.insert(x);
+            }
+        }
         else if(command == "erase") {
-            T x; cin >> x;
-            st.erase(x);
+            string type; cin >> type;
+            if(type == "key") {
+                T x; cin >> x;
+                st.erase(x);
+            }
+            else if(type == "it") {
+                T x; cin >> x;
+                auto it = st.lower_bound(x);
+                st.erase(it);
+            }
+            else if(type == "keyrange") {
+                T lx, rx; cin >> lx >> rx;
+                st.erase(lx, rx);
+            }
+            else if(type == "idx") {
+                std::int64_t idx; cin >> idx;
+                st.erase_index(idx);
+            }
+            else if(type == "idxrange") {
+                std::int64_t l, r; cin >> l >> r;
+                st.erase_index(l, r);
+            }
+            else {
+                cout << "Invalid erase type\n";
+            }
         }
         else if(command == "lb") {
             T x; cin >> x;
@@ -47,6 +77,10 @@ void test_binary_tree_set() {
         else if(command == "count") {
             T x; cin >> x;
             cout << st.count(x) << endl;
+        }
+        else if(command == "countrange") {
+            T lx, rx; cin >> lx >> rx;
+            cout << st.count(lx, rx) << endl;
         }
         else {
             cout << "Invalid Command" << endl;

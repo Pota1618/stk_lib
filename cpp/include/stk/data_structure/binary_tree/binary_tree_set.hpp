@@ -9,7 +9,7 @@
 
 namespace stk {
 	
-template <binary_tree_concept Tree>
+template <binary_tree_concept Tree, bool AllowMulti = false>
 class binary_tree_set {
 public:
 	using tree_type = Tree;
@@ -30,12 +30,18 @@ public:
 			root = tree_type::merge(root, std::make_shared<node_type>(x));
 		}
 	}
+	binary_tree_set(const std::multiset<key_type>& st) {
+		for(const auto& x : st) {
+			root = tree_type::merge(root, std::make_shared<node_type>(x));
+		}
+	}
 	
 	int64_t size() const { return node_type::size(root); }
 	iterator_type begin() const { return iterator_type(0, this); }
 	iterator_type end() const { return iterator_type(size(), this); }
 	
-	std::pair<iterator_type, bool> insert(const key_type& key) {
+	std::pair<iterator_type, bool> insert(const key_type& key) 
+	requires (!AllowMulti) {
 		iterator_type res = lower_bound(key);
 		if(res == end() || *res != key) {
 			root = tree_type::insert(root, res.get_idx(), std::make_shared<node_type>(key));
@@ -44,14 +50,51 @@ public:
 		return std::make_pair(res, false);
 	}
 	
-	std::int64_t erase(const key_type& key) {
-		iterator_type it = lower_bound(key);
-		if(it != end() && *it == key) {
-			root = tree_type::erase(root, it.get_idx());
-			return 1;
-		}
-		return 0;
+	iterator_type insert(const key_type& key) 
+	requires (AllowMulti) {
+		iterator_type res = upper_bound(key);
+		root = tree_type::insert(root, res.get_idx(), std::make_shared<node_type>(key));
+		return res;
 	}
+	
+	// 削除した個数を返す
+	std::int64_t erase(const key_type& key) {
+		iterator_type it_l = lower_bound(key);
+        iterator_type it_r = upper_bound(key);
+        return erase_index(it_l.get_idx(), it_r.get_idx());
+	}
+	
+	std::int64_t erase(const iterator_type& it) {
+		if(it == end()) return 0;
+        return erase_index(it.get_idx());
+    }
+    
+	// lx <= x < lr を削除
+    std::int64_t erase(const key_type& lx, const key_type& rx) {
+		// lx >= rx と同値
+        if(!(lx < rx)) return 0;
+        iterator_type it_l = lower_bound(lx);
+        iterator_type it_r = lower_bound(rx);
+        return erase_index(it_l.get_idx(), it_r.get_idx());
+    }
+	
+	// idx 番目を削除
+	std::int64_t erase_index(std::int64_t idx) {
+        assert(0 <= idx && idx < size());
+        return erase_index(idx, idx + 1);
+    }
+	
+	// [l, r) を削除
+	std::int64_t erase_index(std::int64_t l, std::int64_t r) {
+        assert(0 <= l && l <= size() && 0 <= r && r <= size());
+        if(l >= r) return 0;
+        
+        node_ptr_type nl, nm, nr;
+        std::tie(nm, nr) = tree_type::split(root, r);
+        std::tie(nl, nm) = tree_type::split(nm, l);
+        root = tree_type::merge(nl, nr);
+        return r - l;
+    }
 	
 	key_type get(int64_t k) {
 		assert(0 <= k && k < size());
@@ -69,19 +112,27 @@ public:
 	}
 	
 	iterator_type upper_bound(const key_type& key) const {
-		iterator_type it = lower_bound(key);
-		if(it == end() || *it != key) return it;
-		else { ++it; return it; }
+		int64_t idx = upper_bound_impl(this->root, key);
+		return idx == node_type::size(this->root) ? end() : iterator_type(idx, this);
 	}
 	
-	int64_t count(const key_type& key) const {
-		iterator_type it = lower_bound(key);
-		return it != end() && *it == key;
-	}
+	std::int64_t count(const key_type& x) const {
+        iterator_type it_l = lower_bound(x);
+        iterator_type it_r = upper_bound(x);
+        return it_r.get_idx() - it_l.get_idx();
+    }
+	
+	std::int64_t count(const key_type& lx, const key_type& rx) const {
+        iterator_type it_l = lower_bound(lx);
+        iterator_type it_r = lower_bound(rx);
+        return it_r.get_idx() - it_l.get_idx();
+    }
 	
 	iterator_type find(const key_type& x) {
 		auto it = lower_bound(x);
-		if(it == end() || *it != x) return end();
+		const key_type& val = *it;
+		// val != x と同値
+		if(it == end() || ((val < x) || (x < val))) return end();
 		else return it;
 	}
 	
@@ -110,6 +161,19 @@ private:
 		else
 			return lower_bound_impl(tree->left, key);
 	}
+	
+	int64_t upper_bound_impl(node_ptr_type tree, const key_type& key) const {
+        if(tree == nullptr) return 0;
+        
+        // tree->key <= key と同値
+        if(!(key < tree->key))
+            return node_type::size(tree->left) + upper_bound_impl(tree->right, key) + 1;
+        else 
+            return upper_bound_impl(tree->left, key);
+    }
 };
+
+template <binary_tree_concept Tree>
+using binary_tree_multiset = binary_tree_set<Tree, true>;
 
 } // namespace stk
