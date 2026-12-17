@@ -48,11 +48,12 @@ void dump_tree(const typename Node::node_ptr_type& root,
     dfs(dfs, root, "", false, true);
 }
 
-template <binary_tree_node_concept Node>
+template <binary_tree_node_concept Node, bool EnablePathCopying>
 class basic_avl_tree {
 public:
     using node_type = Node;
     using node_ptr_type = node_type::node_ptr_type;
+    static constexpr bool enable_path_copying = EnablePathCopying;
 public:
     static node_ptr_type join(node_ptr_type tree_left, node_ptr_type node, node_ptr_type tree_right) {
         std::int8_t bf = node_type::height(tree_left) - node_type::height(tree_right);
@@ -62,14 +63,14 @@ public:
 			node->update();
             return node;
 		} else if (bf > 0) {
-            if constexpr (node_type::enable_path_copying)
-			    tree_left->right = join(node_type::duplicate_node(tree_left->right), node, tree_right);
+            if constexpr (enable_path_copying)
+			    tree_left->right = join(duplicate_node(tree_left->right), node, tree_right);
 			else
                 tree_left->right = join(tree_left->right, node, tree_right);
 			return balance(tree_left);
 		} else {
-            if constexpr (node_type::enable_path_copying)
-                tree_right->left = join(tree_left, node, node_type::duplicate_node(tree_right->left));
+            if constexpr (enable_path_copying)
+                tree_right->left = join(tree_left, node, duplicate_node(tree_right->left));
             else
                 tree_right->left = join(tree_left, node, tree_right->left);
 			return balance(tree_right);
@@ -81,9 +82,9 @@ public:
         
         // 子を独立させる
         node_ptr_type l, r;
-        if constexpr (node_type::enable_path_copying) {
-            l = node_type::duplicate_node(node->left);
-            r = node_type::duplicate_node(node->right);
+        if constexpr (enable_path_copying) {
+            l = duplicate_node(node->left);
+            r = duplicate_node(node->right);
         }
         else {
             l = node->left;
@@ -134,13 +135,17 @@ public:
 		else return t;
 	}
     
+    inline static node_ptr_type duplicate_node(node_ptr_type node) requires enable_path_copying {
+		return (node ? std::make_shared<node_type>(*node) : nullptr);
+	}
+    
 private:
     static std::pair<node_ptr_type, node_ptr_type> split_last(node_ptr_type t) {
         if (!t->right) {
             // t 自身が最大要素。左子 t->left がそのまま残りの木になる
             node_ptr_type rem;
-            if constexpr (node_type::enable_path_copying)
-                rem = node_type::duplicate_node(t->left);
+            if constexpr (enable_path_copying)
+                rem = duplicate_node(t->left);
             else
                 rem = t->left;
             t->left = nullptr;
@@ -149,9 +154,9 @@ private:
             return {rem, t};
         }
 
-        if constexpr (node_type::enable_path_copying) {
-            auto [rem, last] = split_last(node_type::duplicate_node(t->right));
-            return {join(node_type::duplicate_node(t->left), t, rem), last};
+        if constexpr (enable_path_copying) {
+            auto [rem, last] = split_last(duplicate_node(t->right));
+            return {join(duplicate_node(t->left), t, rem), last};
         }
         else {
             auto [rem, last] = split_last(t->right);
@@ -171,9 +176,9 @@ private:
         if (!y || !y->left) return y;
 
         node_ptr_type x, b;
-        if constexpr (node_type::enable_path_copying) {
-            x = node_type::duplicate_node(y->left);
-            b = node_type::duplicate_node(x->right);
+        if constexpr (enable_path_copying) {
+            x = duplicate_node(y->left);
+            b = duplicate_node(x->right);
         }
         else {
             x = y->left;
@@ -200,9 +205,9 @@ private:
         if (!x || !x->right) return x;
 
         node_ptr_type y, b;
-        if constexpr (node_type::enable_path_copying) {
-            y = node_type::duplicate_node(x->right);
-            b = node_type::duplicate_node(y->left);
+        if constexpr (enable_path_copying) {
+            y = duplicate_node(x->right);
+            b = duplicate_node(y->left);
         }
         else {
             y = x->right;
@@ -223,8 +228,8 @@ private:
         std::int8_t bf = node_type::height(tree->left) - node_type::height(tree->right);
 		if (bf == 2) {
             if (node_type::height(tree->left->left) - node_type::height(tree->left->right) < 0) {
-                if constexpr (node_type::enable_path_copying)
-                    tree->left = rotate_left(node_type::duplicate_node(tree->left));
+                if constexpr (enable_path_copying)
+                    tree->left = rotate_left(duplicate_node(tree->left));
                 else
                     tree->left = rotate_left(tree->left);
             }
@@ -232,8 +237,8 @@ private:
         }
         else if (bf == -2) {
             if (node_type::height(tree->right->left) - node_type::height(tree->right->right) > 0) {
-                if constexpr (node_type::enable_path_copying)
-                    tree->right = rotate_right(node_type::duplicate_node(tree->right));
+                if constexpr (enable_path_copying)
+                    tree->right = rotate_right(duplicate_node(tree->right));
                 else
                     tree->right = rotate_right(tree->right);
             }
@@ -247,9 +252,9 @@ private:
 };
 
 template <class T>
-using avl_tree = basic_avl_tree<avl_tree_node<T, false>>;
+using avl_tree = basic_avl_tree<avl_tree_node<T>, false>;
 
 template <class T>
-using persistent_avl_tree = basic_avl_tree<avl_tree_node<T, true>>;
+using persistent_avl_tree = basic_avl_tree<avl_tree_node<T>, true>;
 
 } // namespace stk

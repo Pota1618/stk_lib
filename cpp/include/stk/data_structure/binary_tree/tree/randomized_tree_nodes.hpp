@@ -11,7 +11,7 @@ namespace stk {
 
 // standard BST node
 // Enable path copying for full persistency
-template <typename T, bool EnablePathCopying = false>
+template <typename T>
 struct randomized_tree_node {
 	using key_type = T;
 	using node_type = randomized_tree_node;
@@ -19,7 +19,6 @@ struct randomized_tree_node {
 	key_type key;
 	node_ptr_type left, right;
 	int64_t subtree_size;
-	static constexpr bool enable_path_copying = EnablePathCopying;
 	
 	constexpr randomized_tree_node() : key(T()), left(nullptr), right(nullptr), subtree_size(0) {}
 	explicit randomized_tree_node(const key_type& x) : key(x), left(nullptr), right(nullptr), subtree_size(1) {}
@@ -27,13 +26,9 @@ struct randomized_tree_node {
 	
 	inline static int64_t size(node_ptr_type node) { return node ? node->subtree_size : 0; }
 	inline void update() { subtree_size = 1 + size(left) + size(right); }
-	
-	inline static node_ptr_type duplicate_node(node_ptr_type node) requires enable_path_copying {
-		return (node ? std::make_shared<node_type>(*node) : nullptr);
-	}
 };
 
-template <monoid_concept M, bool EnablePathCopying = false>
+template <monoid_concept M>
 struct foldable_randomized_tree_node {
 	using key_monoid = M;
 	using key_type = M::value_type;
@@ -43,7 +38,6 @@ struct foldable_randomized_tree_node {
 	key_type prod;
 	node_ptr_type left, right;
 	int64_t subtree_size;
-	static constexpr bool enable_path_copying = EnablePathCopying;
 	
 	constexpr foldable_randomized_tree_node() : 
 		key(key_monoid::e()), prod(key_monoid::e()),
@@ -63,13 +57,9 @@ struct foldable_randomized_tree_node {
 			)
 		);
 	}
-	
-	inline static node_ptr_type duplicate_node(node_ptr_type node) requires enable_path_copying {
-		return (node ? std::make_shared<node_type>(*node) : nullptr);
-	}
 };
 
-template <map_monoid_concept MM, bool EnablePathCopying = false>
+template <map_monoid_concept MM>
 struct lazy_randomized_tree_node {
 	using node_type = lazy_randomized_tree_node;
 	using node_ptr_type = std::shared_ptr<node_type>;
@@ -77,7 +67,6 @@ struct lazy_randomized_tree_node {
 	using lazy_monoid = MM::lazy_monoid;
 	using key_type = MM::data_monoid::value_type;
 	using lazy_type = MM::lazy_monoid::value_type;
-	static constexpr bool enable_path_copying = EnablePathCopying;
 	
 	node_ptr_type left, right;
 	int64_t subtree_size;
@@ -93,10 +82,6 @@ struct lazy_randomized_tree_node {
 		key(x), prod(x), lazy(lazy_monoid::e()) {}
 		
 	void propagate() {
-		if constexpr (enable_path_copying) {
-			left = std::move(duplicate_node(left));
-			right = std::move(duplicate_node(right));
-		}
 		if(left) left->map(lazy);
 		if(right) right->map(lazy);
 		lazy = MM::lazy_monoid::e();
@@ -119,14 +104,10 @@ struct lazy_randomized_tree_node {
 		);
 	}
 	
-	inline static node_ptr_type duplicate_node(node_ptr_type node) requires enable_path_copying {
-		return (node ? std::make_shared<node_type>(*node) : nullptr);
-	}
-	
 	inline static int64_t size(node_ptr_type node) { return node ? node->subtree_size : 0; }
 };
 
-template <map_monoid_concept MM, bool EnablePathCopying = false>
+template <map_monoid_concept MM>
 struct reversible_randomized_tree_node {
 	using node_type = reversible_randomized_tree_node;
 	using node_ptr_type = std::shared_ptr<node_type>;
@@ -135,7 +116,6 @@ struct reversible_randomized_tree_node {
 	using key_type = MM::data_monoid::value_type;
 	using lazy_type = MM::lazy_monoid::value_type;
 	static constexpr bool is_key_monoid_commutative = commutative_concept<key_monoid>;
-	static constexpr bool enable_path_copying = EnablePathCopying;
 	
 	node_ptr_type left, right;
 	int64_t subtree_size;
@@ -161,11 +141,6 @@ struct reversible_randomized_tree_node {
 		key(x), prod(x), lazy(lazy_monoid::e()) {}
 	
 	void propagate() {
-		if constexpr (enable_path_copying) {
-			left = duplicate_node(left);
-			right = duplicate_node(right);
-		}
-		
 		if(left) left->map(lazy, rev);
 		if(right) right->map(lazy, rev);
 		lazy = MM::lazy_monoid::e();
@@ -205,20 +180,7 @@ struct reversible_randomized_tree_node {
 		}
 	}
 	
-	inline static node_ptr_type duplicate_node(node_ptr_type node) requires enable_path_copying {
-		return (node ? std::make_shared<node_type>(*node) : nullptr);
-	}
-	
 	inline static int64_t size(node_ptr_type node) { return node ? node->subtree_size : 0; }
 };
-
-template <class T>
-using persistent_randomized_tree_node = randomized_tree_node<T, true>;
-template <monoid_concept M>
-using persistent_foldable_randomized_tree_node = foldable_randomized_tree_node<M, true>;
-template <map_monoid_concept MM>
-using persistent_lazy_randomized_tree_node = lazy_randomized_tree_node<MM, true>;
-template <map_monoid_concept MM>
-using persistent_reversible_randomized_tree_node = reversible_randomized_tree_node<MM, true>;
 
 } // namespace stk;

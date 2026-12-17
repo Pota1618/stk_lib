@@ -15,6 +15,8 @@ concept binary_tree_concept = requires (
 ) {
 	requires binary_tree_node_concept<decltype(node_type)>;
 	
+	{ Tree::enable_path_copying } -> std::convertible_to<bool>;
+	
 	// node_ptr merge(ptr l, ptr r)
 	{ Tree::merge(ptr_type, ptr_type) } -> std::same_as<decltype(ptr_type)>;
 	
@@ -50,14 +52,18 @@ reversible_binary_tree_concept<Tree> && lazy_binary_tree_concept<Tree>;
 
 template <class Tree>
 concept persistent_binary_tree_concept = 
-binary_tree_concept<Tree> && path_copying_binary_tree_node_concept<typename Tree::node_type>;
+binary_tree_concept<Tree> && Tree::enable_path_copying;
+
+template <class Tree>
+concept persistent_foldable_binary_tree_concept = 
+foldable_binary_tree_concept<Tree> && Tree::enable_path_copying;
 
 template <class Tree>
 concept persistent_lazy_binary_tree_concept = 
-persistent_binary_tree_concept<Tree> && lazy_binary_tree_concept<Tree>;
+lazy_binary_tree_concept<Tree> && Tree::enable_path_copying;
 
 template <class Tree>
 concept persistent_reversible_lazy_binary_tree_concept = 
-persistent_binary_tree_concept<Tree> && reversible_lazy_binary_tree_concept<Tree>;
+reversible_lazy_binary_tree_concept<Tree> && Tree::enable_path_copying;
 
 } // namespace stk

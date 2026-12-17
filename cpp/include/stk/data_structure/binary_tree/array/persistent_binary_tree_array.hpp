@@ -43,30 +43,30 @@ public:
 	}
     
     persistent_binary_tree_array insert(int64_t idx, const key_type& x) const {
-        set_root(tree, node_type::duplicate_node(root));
+        set_root(tree, tree_type::duplicate_node(root));
         tree.insert(idx, x);
         return persistent_binary_tree_array(get_root(tree));
     }
     
     persistent_binary_tree_array erase(int64_t idx) const {
-        set_root(tree, node_type::duplicate_node(root));
+        set_root(tree, tree_type::duplicate_node(root));
         tree.erase(idx);
         return persistent_binary_tree_array(get_root(tree));
     }
     
     persistent_binary_tree_array set(int64_t idx, const key_type& x) const {
-		set_root(tree, node_type::duplicate_node(root));
+		set_root(tree, tree_type::duplicate_node(root));
         tree.set(idx, x);
         return persistent_binary_tree_array(get_root(tree));
 	}
     
     persistent_binary_tree_array merge(const persistent_binary_tree_array& r) const {
-        return persistent_binary_tree_array(tree_type::merge(node_type::duplicate_node(root), node_type::duplicate_node(r.root)));
+        return persistent_binary_tree_array(tree_type::merge(tree_type::duplicate_node(root), tree_type::duplicate_node(r.root)));
     }
     
     std::pair<persistent_binary_tree_array, persistent_binary_tree_array> split(int64_t k) const {
         assert(0 <= k && k <= node_type::size(root));
-        auto [nl, nr] = tree_type::split(node_type::duplicate_node(root), k);
+        auto [nl, nr] = tree_type::split(tree_type::duplicate_node(root), k);
         return std::make_pair(
             persistent_binary_tree_array(nl),
             persistent_binary_tree_array(nr)
@@ -74,12 +74,12 @@ public:
     }
     
     key_type prod(int64_t l, int64_t r) const requires foldable_binary_tree_concept<tree_type> {
-        set_root(tree, node_type::duplicate_node(root));
+        set_root(tree, tree_type::duplicate_node(root));
 		return tree.prod(l, r);
     }
     
     persistent_binary_tree_array duplicate() const {
-		return persistent_binary_tree_array(node_type::duplicate_node(root));
+		return persistent_binary_tree_array(tree_type::duplicate_node(root));
 	}
 };
 

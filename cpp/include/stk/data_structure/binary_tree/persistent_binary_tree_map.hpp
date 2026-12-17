@@ -44,19 +44,19 @@ public:
     }
     
     persistent_binary_tree_map insert(const pair_type& p) const {
-        set_root(tree, node_type::duplicate_node(root));
+        set_root(tree, tree_type::duplicate_node(root));
         tree.insert(p);
         return persistent_binary_tree_map(get_root(tree));
     }
     
     persistent_binary_tree_map erase(const key_type& x) const {
-        set_root(tree, node_type::duplicate_node(root));
+        set_root(tree, tree_type::duplicate_node(root));
         tree.erase(x);
         return persistent_binary_tree_map(get_root(tree));
     }
     
     persistent_binary_tree_map set(const key_type& key, const value_type& val) const {
-        set_root(tree, node_type::duplicate_node(root));
+        set_root(tree, tree_type::duplicate_node(root));
         tree[key] = val;
         return persistent_binary_tree_map(get_root(tree));
     }

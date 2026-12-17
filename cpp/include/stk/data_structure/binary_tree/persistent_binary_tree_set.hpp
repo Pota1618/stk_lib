@@ -31,49 +31,49 @@ public:
     iterator_type end() const { return iterator_type(size(), this); }
     
     persistent_binary_tree_set insert(const key_type& key) const {
-        set_root(tree, node_type::duplicate_node(root));
+        set_root(tree, tree_type::duplicate_node(root));
         tree.insert(key);
         return persistent_binary_tree_set(get_root(tree));
     }
     
     persistent_binary_tree_set erase(const key_type& key) const {
-        set_root(tree, node_type::duplicate_node(root));
+        set_root(tree, tree_type::duplicate_node(root));
         tree.erase(key);
         return persistent_binary_tree_set(get_root(tree));
     }
     
     persistent_binary_tree_set erase(const iterator_type& it) const {
-        set_root(tree, node_type::duplicate_node(root));
+        set_root(tree, tree_type::duplicate_node(root));
         tree.erase_index(it.get_idx());
         return persistent_binary_tree_set(get_root(tree));
     }
     
     persistent_binary_tree_set erase(const key_type& lx, const key_type& rx) const {
-        set_root(tree, node_type::duplicate_node(root));
+        set_root(tree, tree_type::duplicate_node(root));
         tree.erase(lx, rx);
         return persistent_binary_tree_set(get_root(tree));
     }
     
     persistent_binary_tree_set erase_index(std::int64_t idx) const {
-        set_root(tree, node_type::duplicate_node(root));
+        set_root(tree, tree_type::duplicate_node(root));
         tree.erase_index(idx);
         return persistent_binary_tree_set(get_root(tree));
     }
     
     persistent_binary_tree_set erase_index(std::int64_t l, std::int64_t r) const {
-        set_root(tree, node_type::duplicate_node(root));
+        set_root(tree, tree_type::duplicate_node(root));
         tree.erase_index(l, r);
         return persistent_binary_tree_set(get_root(tree));
     }
     
     key_type get(std::int64_t k) {
-        set_root(tree, node_type::duplicate_node(root));
-        return tree_type::get(tree, k)->key;
+        set_root(tree, tree_type::duplicate_node(root));
+        return tree_type::get(root, k)->key;
     }
     
     const key_type& get(std::int64_t k) const {
-        set_root(tree, node_type::duplicate_node(root));
-        return tree_type::get(tree, k)->key;
+        set_root(tree, tree_type::duplicate_node(root));
+        return tree_type::get(root, k)->key;
     }
     
     iterator_type lower_bound(const key_type& x) const {
@@ -109,7 +109,7 @@ public:
     // key をモノイドとしたときの l 以上 r 以下の要素すべての積
     key_type prod(const key_type& lx, const key_type& rx) const 
     requires foldable_binary_tree_concept<Tree> {
-		set_root(tree, node_type::duplicate_node(root));
+		set_root(tree, tree_type::duplicate_node(root));
 		return tree.prod(lx, rx);
     }
 };

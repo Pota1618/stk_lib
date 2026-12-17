@@ -8,11 +8,12 @@
 
 namespace stk {
 
-template <binary_tree_node_concept Node>
+template <binary_tree_node_concept Node, bool EnablePathCopying>
 class basic_randomized_tree {
 public:
 	using node_type = Node;
 	using node_ptr_type = std::shared_ptr<node_type>;
+	static constexpr bool enable_path_copying = EnablePathCopying;
 public:
 	static uint64_t xor_shift() {
 		static uint64_t x = 123456789, y = 362436069, z = 521288629, w = 88675123;
@@ -25,16 +26,16 @@ public:
 		if(r == nullptr) return l;
 		
 		if(xor_shift() % (uint64_t)(Node::size(l) + Node::size(r)) < (uint64_t)Node::size(l)) {
-			if constexpr (node_type::enable_path_copying) 
-				l->right = merge(node_type::duplicate_node(l->right), r);
+			if constexpr (enable_path_copying) 
+				l->right = merge(duplicate_node(l->right), r);
 			else 
 				l->right = merge(l->right, r);
 			l->update();
 			return l;
 		}
 		else {
-			if constexpr (node_type::enable_path_copying)
-				r->left = merge(l, node_type::duplicate_node(r->left));
+			if constexpr (enable_path_copying)
+				r->left = merge(l, duplicate_node(r->left));
 			else
 				r->left = merge(l, r->left);
 			r->update();
@@ -48,8 +49,8 @@ public:
 		if(k <= Node::size(tree->left)) {
 			// 左のノードからから k 個切り離す
 			auto p = [&]() {
-				if constexpr (node_type::enable_path_copying) 
-					return split(node_type::duplicate_node(tree->left), k);
+				if constexpr (enable_path_copying) 
+					return split(duplicate_node(tree->left), k);
 				else
 					return split(tree->left, k);
 			}();
@@ -65,8 +66,8 @@ public:
 			// 右側のノードから k - left.size - 1 個切り離す
 			// -1 は、t を最後にプラスするため
 			auto p = [&]() {
-				if constexpr (node_type::enable_path_copying)
-					return split(node_type::duplicate_node(tree->right), k - Node::size(tree->left) - 1);
+				if constexpr (enable_path_copying)
+					return split(duplicate_node(tree->right), k - Node::size(tree->left) - 1);
 				else
 					return split(tree->right, k - Node::size(tree->left) - 1);
 			}();
@@ -100,13 +101,18 @@ public:
 		else if(sz < k) return get(t->right, k - sz - 1);
 		else return t;
 	}
+	
+	inline static node_ptr_type duplicate_node(node_ptr_type node) requires enable_path_copying {
+		return (node ? std::make_shared<node_type>(*node) : nullptr);
+	}
 };
 
-template <lazy_binary_tree_node_concept Node>
+template <lazy_binary_tree_node_concept Node, bool EnablePathCopying>
 class basic_lazy_randomized_tree {
 public:
 	using node_type = Node;
 	using node_ptr_type = std::shared_ptr<node_type>;
+	static constexpr bool enable_path_copying = EnablePathCopying;
 public:
 	static uint64_t xor_shift() {
 		static uint64_t x = 123456789, y = 362436069, z = 521288629, w = 88675123;
@@ -119,12 +125,20 @@ public:
 		if(r == nullptr) return l;
 		
 		if(xor_shift() % (uint64_t)(Node::size(l) + Node::size(r)) < (uint64_t)Node::size(l)) {
+			if constexpr (enable_path_copying) {
+				l->left = duplicate_node(l->left);
+				l->right = duplicate_node(l->right);
+			}
 			l->propagate();
 			l->right = merge(l->right, r);
 			l->update();
 			return l;
 		}
 		else {
+			if constexpr (enable_path_copying) {
+				r->left = duplicate_node(r->left);
+				r->right = duplicate_node(r->right);
+			}
 			r->propagate();
 			r->left = merge(l, r->left);
 			r->update();
@@ -135,6 +149,10 @@ public:
 	// split tree into [k elements] and [(size(tree) - k) elements]
 	static std::pair<node_ptr_type, node_ptr_type> split(node_ptr_type tree, int64_t k) {
 		if(tree == nullptr) return std::make_pair(nullptr, nullptr);
+		if constexpr (enable_path_copying) {
+			tree->left = duplicate_node(tree->left);
+			tree->right = duplicate_node(tree->right);
+		}
 		tree->propagate();
 		if(k <= Node::size(tree->left)) {
 			// 左のノードからから k 個切り離す
@@ -175,6 +193,10 @@ public:
 	
 	static node_ptr_type get(node_ptr_type t, int64_t k) {
 		if(t == nullptr) return t;
+		if constexpr (enable_path_copying) {
+			t->left = duplicate_node(t->left);
+			t->right = duplicate_node(t->right);
+		}
 		t->propagate();
 		int64_t sz = Node::size(t->left);
 		
@@ -182,24 +204,28 @@ public:
 		else if(sz < k) return get(t->right, k - sz - 1);
 		else return t;
 	}
+	
+	inline static node_ptr_type duplicate_node(node_ptr_type node) requires enable_path_copying {
+		return (node ? std::make_shared<node_type>(*node) : nullptr);
+	}
 };
 
 template <class T>
-using randomized_tree = basic_randomized_tree<randomized_tree_node<T>>;
+using randomized_tree = basic_randomized_tree<randomized_tree_node<T>, false>;
 template <monoid_concept M>
-using foldable_randomized_tree = basic_randomized_tree<foldable_randomized_tree_node<M>>;
+using foldable_randomized_tree = basic_randomized_tree<foldable_randomized_tree_node<M>, false>;
 template <map_monoid_concept MM>
-using lazy_randomized_tree = basic_lazy_randomized_tree<lazy_randomized_tree_node<MM>>;
+using lazy_randomized_tree = basic_lazy_randomized_tree<lazy_randomized_tree_node<MM>, false>;
 template <map_monoid_concept MM>
-using reversible_lazy_randomized_tree = basic_lazy_randomized_tree<reversible_randomized_tree_node<MM>>;
+using reversible_lazy_randomized_tree = basic_lazy_randomized_tree<reversible_randomized_tree_node<MM>, false>;
 
 template <class T>
-using persistent_randomized_tree = basic_randomized_tree<persistent_randomized_tree_node<T>>;
+using persistent_randomized_tree = basic_randomized_tree<randomized_tree_node<T>, true>;
 template <monoid_concept M>
-using persistent_foldable_randomized_tree = basic_randomized_tree<persistent_foldable_randomized_tree_node<M>>;
+using persistent_foldable_randomized_tree = basic_randomized_tree<foldable_randomized_tree_node<M>, true>;
 template <map_monoid_concept MM>
-using persistent_lazy_randomized_tree = basic_lazy_randomized_tree<persistent_lazy_randomized_tree_node<MM>>;
+using persistent_lazy_randomized_tree = basic_lazy_randomized_tree<lazy_randomized_tree_node<MM>, true>;
 template <map_monoid_concept MM>
-using persistent_reversible_lazy_randomized_tree = basic_lazy_randomized_tree<persistent_reversible_randomized_tree_node<MM>>;
+using persistent_reversible_lazy_randomized_tree = basic_lazy_randomized_tree<reversible_randomized_tree_node<MM>, true>;
 
 } // namespace stk

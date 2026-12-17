@@ -5,7 +5,7 @@
 
 namespace stk {
 
-template <typename T, bool EnablePathCopying = false>
+template <typename T>
 struct avl_tree_node {
 	using key_type = T;
     using node_type = avl_tree_node;
@@ -14,8 +14,6 @@ struct avl_tree_node {
     node_ptr_type left, right;
     std::int64_t subtree_size;
     std::int8_t subtree_height;
-    
-    static constexpr bool enable_path_copying = EnablePathCopying;
     
     constexpr avl_tree_node()
         : key(T()), left(nullptr), right(nullptr),
@@ -30,13 +28,6 @@ struct avl_tree_node {
         subtree_size = size(left) + 1 + size(right);
         subtree_height = 1 + std::max(height(left), height(right));
     }
-    
-    inline static node_ptr_type duplicate_node(node_ptr_type node) requires enable_path_copying {
-		return (node ? std::make_shared<node_type>(*node) : nullptr);
-	}
 };
-
-template <class T>
-using persistent_avl_tree_node = avl_tree_node<T, true>;
 
 } // namespace stk

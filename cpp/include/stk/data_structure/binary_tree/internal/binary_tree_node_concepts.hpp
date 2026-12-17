@@ -16,7 +16,6 @@ concept binary_tree_node_concept = requires (
 	requires std::same_as<decltype(node.right), decltype(node_ptr)>;
 	requires std::same_as<decltype(node.subtree_size), int64_t>;
 	{ Node::size(node_ptr) } -> std::same_as<int64_t>;
-	{ Node::enable_path_copying } -> std::convertible_to<bool>;
 	{ node.update() } -> std::same_as<void>;
 };
 
@@ -54,13 +53,6 @@ requires (
 		requires { { node.map(lazy_type) } -> std::same_as<void>; } ||
 		requires { { node.map(lazy_type, std::declval<bool>()) } -> std::same_as<void>; }
 	);
-};
-
-template <class Node>
-concept path_copying_binary_tree_node_concept = 
-binary_tree_node_concept<Node> && Node::enable_path_copying &&
-requires (Node::node_ptr_type node_ptr) {
-	{ Node::duplicate_node(node_ptr) } -> std::same_as<typename Node::node_ptr_type>; 
 };
 
 } // namespace stk
