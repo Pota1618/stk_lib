@@ -5,7 +5,6 @@
 #include <variant>
 
 #include "stk/math/algebraic_structure_concepts.hpp"
-#include "../internal/binary_tree_node_concepts.hpp"
 #include "stk/internal/storage.hpp"
 
 namespace stk {
