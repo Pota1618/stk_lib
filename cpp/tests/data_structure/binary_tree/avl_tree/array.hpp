@@ -81,7 +81,7 @@ void avl_tree_array_test() {
 	}
     */
     
-    std::cout << "OK : randomized tree array test\n";
+    std::cout << "OK : avl tree array test\n";
 }
 
 } // namespace stk::test

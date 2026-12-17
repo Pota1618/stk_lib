@@ -36,7 +36,7 @@ void dump_tree(const typename Node::node_ptr_type& root,
         os << node->key
            << " [sz=" << node->subtree_size
            << ", h=" << node->subtree_height
-           << ", bf=" << +Node::balance_factor(node) << "]\n";
+           << ", bf=" << +(Node::height(node->left) - Node::height(node->right)) << "]\n";
 
         if (node->left) {
             std::string next_prefix =
@@ -62,22 +62,38 @@ public:
 			node->update();
             return node;
 		} else if (bf > 0) {
-			tree_left->right = join(tree_left->right, node, tree_right);
-			return node_type::balance(tree_left);
+            if constexpr (node_type::enable_path_copying)
+			    tree_left->right = join(node_type::duplicate_node(tree_left->right), node, tree_right);
+			else
+                tree_left->right = join(tree_left->right, node, tree_right);
+			return balance(tree_left);
 		} else {
-            tree_right->left = join(tree_left, node, tree_right->left);
-			return node_type::balance(tree_right);
+            if constexpr (node_type::enable_path_copying)
+                tree_right->left = join(tree_left, node, node_type::duplicate_node(tree_right->left));
+            else
+                tree_right->left = join(tree_left, node, tree_right->left);
+			return balance(tree_right);
 		}
     }
     
     static std::pair<node_ptr_type, node_ptr_type> split(node_ptr_type node, int index) {
 		if (node == nullptr) return {nullptr, nullptr};
-		node_ptr_type l = node->left;
-		node_ptr_type r = node->right;
+        
+        // 子を独立させる
+        node_ptr_type l, r;
+        if constexpr (node_type::enable_path_copying) {
+            l = node_type::duplicate_node(node->left);
+            r = node_type::duplicate_node(node->right);
+        }
+        else {
+            l = node->left;
+            r = node->right;
+        }
+        
+        // ルートにひとつに独立させる
 		node->left = node->right = nullptr;
         
 		int lsize = node_type::size(l);
-        
 		if (index < lsize) {
 			auto [tl, tr] = split(l, index);
 			return std::make_pair(tl, join(tr, node, r));
@@ -122,21 +138,118 @@ private:
     static std::pair<node_ptr_type, node_ptr_type> split_last(node_ptr_type t) {
         if (!t->right) {
             // t 自身が最大要素。左子 t->left がそのまま残りの木になる
-            node_ptr_type rem = t->left;
-            node_ptr_type last = t;
-            last->left = nullptr;
-            last->right = nullptr;
-            last->update();
-            return {rem, last};
+            node_ptr_type rem;
+            if constexpr (node_type::enable_path_copying)
+                rem = node_type::duplicate_node(t->left);
+            else
+                rem = t->left;
+            t->left = nullptr;
+            t->right = nullptr;
+            t->update();
+            return {rem, t};
         }
 
-        auto [rem, last] = split_last(t->right);
-        // 左部分木 t->left、中間ノード clone(t)、右の残り rem を join で再結合
-        return {join(t->left, t, rem), last};
+        if constexpr (node_type::enable_path_copying) {
+            auto [rem, last] = split_last(node_type::duplicate_node(t->right));
+            return {join(node_type::duplicate_node(t->left), t, rem), last};
+        }
+        else {
+            auto [rem, last] = split_last(t->right);
+            return {join(t->left, t, rem), last};
+        }
+    }
+    
+    /*
+    // 右回転: y の左子 x を新しい根にして返す
+    //     y              x
+    //    / \            / \
+    //   x   C   --->   A   y
+    //  / \                / \
+    // A   B              B   C
+    */
+    inline static node_ptr_type rotate_right(node_ptr_type y) {
+        if (!y || !y->left) return y;
+
+        node_ptr_type x, b;
+        if constexpr (node_type::enable_path_copying) {
+            x = node_type::duplicate_node(y->left);
+            b = node_type::duplicate_node(x->right);
+        }
+        else {
+            x = y->left;
+            b = x->right;
+        }
+
+        y->left = b;
+        x->right = y;
+
+        y->update();
+        x->update();
+        return x;
+    }
+    
+    /*
+    // 左回転: x の右子 y を新しい根にして返す
+    //   x                  y
+    //  / \                / \
+    // A   y     --->     x   C
+    //    / \            / \
+    //   B   C          A   B
+    */
+    inline static node_ptr_type rotate_left(node_ptr_type x) {
+        if (!x || !x->right) return x;
+
+        node_ptr_type y, b;
+        if constexpr (node_type::enable_path_copying) {
+            y = node_type::duplicate_node(x->right);
+            b = node_type::duplicate_node(y->left);
+        }
+        else {
+            y = x->right;
+            b = y->left;
+        }
+
+        x->right = b;
+        y->left = x;
+
+        x->update();
+        y->update();
+        return y;
+    }
+    
+    static node_ptr_type balance(node_ptr_type tree) {
+        if(tree == nullptr) return nullptr;
+        
+        std::int8_t bf = node_type::height(tree->left) - node_type::height(tree->right);
+		if (bf == 2) {
+            if (node_type::height(tree->left->left) - node_type::height(tree->left->right) < 0) {
+                if constexpr (node_type::enable_path_copying)
+                    tree->left = rotate_left(node_type::duplicate_node(tree->left));
+                else
+                    tree->left = rotate_left(tree->left);
+            }
+            return rotate_right(tree);
+        }
+        else if (bf == -2) {
+            if (node_type::height(tree->right->left) - node_type::height(tree->right->right) > 0) {
+                if constexpr (node_type::enable_path_copying)
+                    tree->right = rotate_right(node_type::duplicate_node(tree->right));
+                else
+                    tree->right = rotate_right(tree->right);
+            }
+            return rotate_left(tree);
+        }
+        else {
+            tree->update();
+            return tree;
+        }
     }
 };
 
 template <class T>
 using avl_tree = basic_avl_tree<avl_tree_node<T, false>>;
+
+template <class T>
+using persistent_avl_tree = basic_avl_tree<avl_tree_node<T, true>>;
 
 } // namespace stk
