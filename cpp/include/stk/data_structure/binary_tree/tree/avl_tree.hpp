@@ -34,8 +34,8 @@ void dump_tree(const typename Node::node_ptr_type& root,
             os << (is_right ? ",-- " : "`-- ");
         }
         os << node->key
-           << " [sz=" << node->subtree_size
-           << ", h=" << node->subtree_height
+           << " [sz=" << Node::size(node)
+           << ", h=" << +(Node::height(node))
            << ", bf=" << +(Node::height(node->left) - Node::height(node->right)) << "]\n";
 
         if (node->left) {
@@ -55,25 +55,31 @@ public:
     using node_ptr_type = node_type::node_ptr_type;
     static constexpr bool enable_path_copying = EnablePathCopying;
 public:
-    static node_ptr_type join(node_ptr_type tree_left, node_ptr_type node, node_ptr_type tree_right) {
-        std::int8_t bf = node_type::height(tree_left) - node_type::height(tree_right);
+    static node_ptr_type join(node_ptr_type tl, node_ptr_type node, node_ptr_type tr) {
+        std::int8_t bf = node_type::height(tl) - node_type::height(tr);
 		if (-1 <= bf && bf <= 1) {
-			node->left = tree_left;
-			node->right = tree_right;
+			node->left = tl;
+			node->right = tr;
 			node->update();
             return node;
-		} else if (bf > 0) {
-            if constexpr (enable_path_copying)
-			    tree_left->right = join(duplicate_node(tree_left->right), node, tree_right);
-			else
-                tree_left->right = join(tree_left->right, node, tree_right);
-			return balance(tree_left);
-		} else {
-            if constexpr (enable_path_copying)
-                tree_right->left = join(tree_left, node, duplicate_node(tree_right->left));
-            else
-                tree_right->left = join(tree_left, node, tree_right->left);
-			return balance(tree_right);
+		}
+        else if (bf > 0) {
+            if constexpr (enable_path_copying) {
+			    tl->right = join(duplicate_node(tl->right), node, tr);
+            }
+			else {
+                tl->right = join(tl->right, node, tr);
+            }
+            return balance(tl);
+		}
+        else {
+            if constexpr (enable_path_copying) {
+                tr->left = join(tl, node, duplicate_node(tr->left));
+            }
+            else {
+                tr->left = join(tl, node, tr->left);
+            }
+            return balance(tr);
 		}
     }
     
@@ -173,17 +179,9 @@ private:
     // A   B              B   C
     */
     inline static node_ptr_type rotate_right(node_ptr_type y) {
-        if (!y || !y->left) return y;
-
-        node_ptr_type x, b;
-        if constexpr (enable_path_copying) {
-            x = duplicate_node(y->left);
-            b = duplicate_node(x->right);
-        }
-        else {
-            x = y->left;
-            b = x->right;
-        }
+        // 帰りがけに見ているだけなので多分コピー不要
+        node_ptr_type x = y->left;
+        node_ptr_type b = x->right;
 
         y->left = b;
         x->right = y;
@@ -202,17 +200,9 @@ private:
     //   B   C          A   B
     */
     inline static node_ptr_type rotate_left(node_ptr_type x) {
-        if (!x || !x->right) return x;
-
-        node_ptr_type y, b;
-        if constexpr (enable_path_copying) {
-            y = duplicate_node(x->right);
-            b = duplicate_node(y->left);
-        }
-        else {
-            y = x->right;
-            b = y->left;
-        }
+        // 帰りがけに見ているだけなので多分コピー不要
+        node_ptr_type y = x->right;
+        node_ptr_type b = y->left;
 
         x->right = b;
         y->left = x;
@@ -222,25 +212,24 @@ private:
         return y;
     }
     
-    static node_ptr_type balance(node_ptr_type tree) {
+    inline static node_ptr_type balance(node_ptr_type tree) {
         if(tree == nullptr) return nullptr;
         
-        std::int8_t bf = node_type::height(tree->left) - node_type::height(tree->right);
+        node_ptr_type tl = tree->left;
+        node_ptr_type tr = tree->right;
+        std::int8_t bf = node_type::height(tl) - node_type::height(tr);
+        
 		if (bf == 2) {
-            if (node_type::height(tree->left->left) - node_type::height(tree->left->right) < 0) {
-                if constexpr (enable_path_copying)
-                    tree->left = rotate_left(duplicate_node(tree->left));
-                else
-                    tree->left = rotate_left(tree->left);
+            if (node_type::height(tl->left) - node_type::height(tl->right) < 0) {
+                // 帰りがけに見ているだけなので多分コピー不要
+                tree->left = rotate_left(tl);
             }
             return rotate_right(tree);
         }
         else if (bf == -2) {
-            if (node_type::height(tree->right->left) - node_type::height(tree->right->right) > 0) {
-                if constexpr (enable_path_copying)
-                    tree->right = rotate_right(duplicate_node(tree->right));
-                else
-                    tree->right = rotate_right(tree->right);
+            if (node_type::height(tr->left) - node_type::height(tr->right) > 0) {
+                // 帰りがけに見ているだけなので多分コピー不要
+                tree->right = rotate_right(tr);
             }
             return rotate_left(tree);
         }
@@ -256,5 +245,8 @@ using avl_tree = basic_avl_tree<avl_tree_node<T>, false>;
 
 template <class T>
 using persistent_avl_tree = basic_avl_tree<avl_tree_node<T>, true>;
+
+template <monoid_concept M>
+using persistent_foldable_avl_tree = basic_avl_tree<foldable_avl_tree_node<M>, true>;
 
 } // namespace stk

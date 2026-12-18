@@ -50,11 +50,11 @@ void avl_tree_persistent_array_test() {
             test_func(vec, 1234);
         }
 	}
-	/*
+	
 	// persistent foldable array
 	{
 		using monoid_type = stk::affine_monoid<stk::modint998244353>;
-		using tree_type = stk::persistent_foldable_randomized_tree<monoid_type>;
+		using tree_type = stk::persistent_foldable_avl_tree<monoid_type>;
 		using array_type = stk::persistent_binary_tree_array<tree_type>;
 		
 		using key_type = monoid_type::value_type;
@@ -81,7 +81,6 @@ void avl_tree_persistent_array_test() {
             test_func(vec, 1234);
         }
 	}
-    */
     
     std::cout << "OK : avl tree persistent array test\n";
 }

@@ -1,8 +1,8 @@
 #pragma once
 
 #include <memory>
-#include <type_traits>
-#include <variant>
+// #include <type_traits>
+// #include <variant>
 
 #include "stk/math/algebraic_structure_concepts.hpp"
 #include "stk/internal/storage.hpp"
