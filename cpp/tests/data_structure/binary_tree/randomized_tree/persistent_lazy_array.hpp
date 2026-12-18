@@ -8,6 +8,7 @@
 #include "tests/support/array/context.hpp"
 #include "tests/support/array/query.hpp"
 #include "tests/support/array/naive.hpp"
+#include "tests/support/variant_query.hpp"
 #include "tests/support/persistent_query.hpp"
 
 #include "stk/math/algebraic_structures.hpp"
