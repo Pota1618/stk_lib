@@ -27,6 +27,8 @@ struct naive_set {
         return data_.lower_bound(x);
     }
     
+    int64_t size() { return (int64_t)data_.size(); }
+    
 };
 
 } // namespace stk::test::set

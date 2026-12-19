@@ -83,6 +83,7 @@ struct query_erase {
     }
 };
 
+// value range prod, not index based prod
 template <class T>
 struct query_prod {
     T lx, rx;

@@ -5,59 +5,55 @@
 #include <set>
 
 #include "stk/data_structure/binary_tree/internal/binary_tree_iterator.hpp"
+#include "stk/internal/storage.hpp"
 
 namespace stk::experimental {
 
 template <typename M>
-struct persistent_avl_tree_node {
+struct avl_tree_node {
     using key_monoid = M;
 	using key_type = M::value_type;
-    using node_type = persistent_avl_tree_node;
+    using node_type = avl_tree_node;
     using node_ptr_type = std::int64_t;
     key_type key;
     key_type prod;
     node_ptr_type left, right;
     std::int64_t subtree_info; // [size][height] = [56 bit][6 bit]
     
-    inline static std::vector<node_type> pool = std::vector<node_type>(1);
+    using allocator_type = typename internal::memory_allocator<node_type>;
+    inline static allocator_type pool_ = allocator_type(std::vector<node_type>(1));
 
-    constexpr persistent_avl_tree_node()
+    constexpr avl_tree_node()
         : key(M::e()), prod(M::e()), left(0), right(0), subtree_info(0) {}
-    constexpr persistent_avl_tree_node(const key_type& x)
+    constexpr avl_tree_node(const key_type& x)
         : key(x), prod(x), left(0), right(0), subtree_info(0b1000001) {}
     
-    inline std::int64_t size() { return subtree_info >> 6; }
-    inline std::int8_t height() { return subtree_info & 0b111111; }
-    
-    inline std::int8_t balance_factor() { return pool[left].height() - pool[right].height(); }
+    inline std::int64_t size() const { return subtree_info >> 6; }
+    inline std::int8_t height() const { return subtree_info & 0b111111; }
+    inline std::int8_t balance_factor() const { return pool_.get(left).height() - pool_.get(right).height(); }
     
     inline void update() {
-        subtree_info = ((pool[left].size() + 1 + pool[right].size()) << 6) | (1 + std::max(pool[left].height(), pool[right].height()));
+        subtree_info = ((pool_.get(left).size() + 1 + pool_.get(right).size()) << 6) | 
+                        (1 + std::max(pool_.get(left).height(), pool_.get(right).height()));
         prod = key_monoid::op(
-				(pool[right].prod), key_monoid::op(
+				(pool_.get(right).prod), key_monoid::op(
 				key,
-				(pool[left].prod)
+				(pool_.get(left).prod)
 			)
 		);
-    }
-
-    static node_ptr_type make_node(const key_type& x) {
-        node_ptr_type res = node_ptr_type(pool.size());
-        pool.emplace_back(node_type(x));
-        return res;
     }
 
     // for the concepts
     inline static std::int64_t size(node_ptr_type node) { return 0; }
 };
 
-template <class Node>
-class basic_persistent_avl_tree {
+template <class Node, bool EnablePathCopying>
+class basic_avl_tree {
 public:
     using node_type = Node;
     using node_ptr_type = std::int64_t;
     using key_type = node_type::key_type;
-    static constexpr bool enable_path_copying = true;
+    static constexpr bool enable_path_copying = EnablePathCopying;
 public:
     static node_ptr_type join(node_ptr_type tl, node_ptr_type node, node_ptr_type tr) {
         std::int8_t bf = get_height(tl) - get_height(tr);
@@ -130,20 +126,25 @@ public:
 	}
 
     inline static node_ptr_type duplicate_node(node_ptr_type node) {
-        if(node == 0) return 0;
-        
-        node_ptr_type new_node = node_ptr_type(node_type::pool.size());
-        node_type::pool.emplace_back(node_type::pool[node]);
-        return new_node;
+        if constexpr (enable_path_copying) {
+            if(node == 0) return 0;
+            node_ptr_type new_node = node_type::pool_.insert(node_type::pool_.get(node));
+            return new_node;
+        }
+        else {
+            return node;
+        }
 	}
 
 public:
-    inline static node_ptr_type& get_left(node_ptr_type node) { return node_type::pool[node].left; }
-    inline static node_ptr_type& get_right(node_ptr_type node) { return node_type::pool[node].right; }
-    inline static auto get_size(node_ptr_type node) { return node_type::pool[node].size(); }
-    inline static auto get_height(node_ptr_type node) { return node_type::pool[node].height(); }
-    inline static auto get_balance_factor(node_ptr_type node) { return node_type::pool[node].balance_factor(); }
-    inline static auto update(node_ptr_type node) { return node_type::pool[node].update(); }
+    inline static const node_type& get_node(node_ptr_type node) { return node_type::pool_.get(node); }
+    inline static node_ptr_type& get_left(node_ptr_type node) { return node_type::pool_.get(node).left; }
+    inline static node_ptr_type& get_right(node_ptr_type node) { return node_type::pool_.get(node).right; }
+    inline static auto get_size(node_ptr_type node) { return node_type::pool_.get(node).size(); }
+    inline static auto get_height(node_ptr_type node) { return node_type::pool_.get(node).height(); }
+    inline static auto get_balance_factor(node_ptr_type node) { return node_type::pool_.get(node).balance_factor(); }
+    inline static const auto& get_key(node_ptr_type node) { return node_type::pool_.get(node).key; }
+    inline static auto update(node_ptr_type node) { return node_type::pool_.get(node).update(); }
 
     inline static node_ptr_type rotate_left(node_ptr_type x) {
         // 帰りがけに見ているだけなので多分コピー不要
@@ -199,7 +200,7 @@ public:
     }
 
     static std::pair<node_ptr_type, node_ptr_type> split_last(node_ptr_type t) {
-        if (get_right(t) != 0) {
+        if (get_right(t) == 0) {
             // t 自身が最大要素。左子 t->left がそのまま残りの木になる
             node_ptr_type rem = duplicate_node(get_left(t));
             get_left(t) = 0;
@@ -227,7 +228,9 @@ private:
     node_ptr_type root;
 public:
     persistent_binary_tree_set() : root(0) {}
+    explicit persistent_binary_tree_set(const persistent_binary_tree_set& other) : root(other.root) {}
     explicit persistent_binary_tree_set(node_ptr_type new_root) : root(new_root) {}
+    explicit persistent_binary_tree_set(const std::set<key_type>&) : root(0) {}
     
     int64_t size() const { return tree_type::get_size(root); }
     iterator_type begin() const { return iterator_type(0, this); }
@@ -242,29 +245,68 @@ public:
 		int64_t idx = upper_bound_impl(root, key);
 		return idx == size() ? end() : iterator_type(idx, this);
 	}
-
-    persistent_binary_tree_set insert(const key_type& key) const {
-        iterator_type res = upper_bound(key);
-        node_ptr_type ptr = node_type::make_node(key);
+    
+    persistent_binary_tree_set insert(const key_type& key) const
+    requires (!AllowMulti) {
+        iterator_type res = lower_bound(key);
+        const auto& val = *res;
+        if(!(val < key || key < val)) {
+            return persistent_binary_tree_set(root);
+        }
+        
+        node_ptr_type ptr = node_type::pool_.insert(node_type(key));
         auto new_root = tree_type::insert(tree_type::duplicate_node(root), res.get_idx(), ptr);
         return persistent_binary_tree_set(new_root);
     }
     
+    // multiset insert
+    persistent_binary_tree_set insert(const key_type& key) const
+    requires (AllowMulti) {
+        iterator_type res = upper_bound(key);
+        node_ptr_type ptr = node_type::pool_.insert(node_type(key));
+        auto new_root = tree_type::insert(tree_type::duplicate_node(root), res.get_idx(), ptr);
+        return persistent_binary_tree_set(new_root);
+    }
+    
+    persistent_binary_tree_set erase(const key_type& key) const {
+        iterator_type it_l = lower_bound(key);
+        iterator_type it_r = upper_bound(key);
+        return erase_index(it_l.get_idx(), it_r.get_idx());
+    }
+    
+    persistent_binary_tree_set erase_index(std::int64_t l, std::int64_t r) const {
+        assert(0 <= l && l <= size() && 0 <= r && r <= size());
+        if(l >= r) return persistent_binary_tree_set(root);
+        
+        node_ptr_type nl, nm, nr;
+        std::tie(nm, nr) = tree_type::split(tree_type::duplicate_node(root), r);
+        std::tie(nl, nm) = tree_type::split(nm, l);
+        auto new_root = tree_type::merge(nl, nr);
+        return persistent_binary_tree_set(new_root);
+    }
+    
+    const key_type& get(std::int64_t idx) const {
+        return tree_type::get_key(tree_type::get(root, idx));
+    }
+    
     // key をモノイドとしたときの l 以上 r 以下の要素すべての積
     key_type prod(const key_type& lx, const key_type& rx) const {
-        auto current_size = node_type::pool.size();
-
         int64_t l = lower_bound_impl(root, lx);
         int64_t r = lower_bound_impl(root, rx);
-
+        
+        return prod_index(l, r);
+    }
+    
+    key_type prod_index(std::int64_t l, std::int64_t r) const {
+        assert(0 <= l && l <= size() && 0 <= r && r <= size());
+        
+        typename node_type::allocator_type::rollback rollback(node_type::pool_);
         if(l >= r) return node_type::key_monoid::e();
 
         node_ptr_type nl, nm, nr;
         std::tie(nl, nm) = tree_type::split(tree_type::duplicate_node(root), l);
 		std::tie(nm, nr) = tree_type::split(nm, r-l);
-		auto res = node_type::pool[nm].prod;
-
-        node_type::pool.resize(current_size);
+		auto res = tree_type::get_node(nm).prod;
 
         return res;
     }
@@ -273,7 +315,7 @@ private:
     int64_t lower_bound_impl(node_ptr_type tree, const key_type& key) const {
 		if(tree == 0) return 0;
 		
-		if(node_type::pool[tree].key < key) 
+		if(tree_type::get_key(tree) < key) 
 			return tree_type::get_size(tree_type::get_left(tree)) + lower_bound_impl(tree_type::get_right(tree), key) + 1;
 		else
 			return lower_bound_impl(tree_type::get_left(tree), key);
@@ -283,7 +325,7 @@ private:
         if(tree == 0) return 0;
         
         // tree->key <= key と同値
-        if(!(key < node_type::pool[tree].key))
+        if(!(key < tree_type::get_key(tree)))
             return tree_type::get_size(tree_type::get_left(tree)) + upper_bound_impl(tree_type::get_right(tree), key) + 1;
         else 
             return upper_bound_impl(tree_type::get_left(tree), key);

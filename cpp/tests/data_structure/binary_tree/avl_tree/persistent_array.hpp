@@ -2,6 +2,7 @@
 
 #include "stk/data_structure/binary_tree/array/persistent_binary_tree_array.hpp"
 #include "stk/data_structure/binary_tree/tree/avl_tree.hpp"
+#include "stk_experimental/persistent_avl_tree.hpp"
 
 #include "tests/data_structure/test_random_persistent_operations.hpp"
 
@@ -81,7 +82,7 @@ void avl_tree_persistent_array_test() {
             test_func(vec, 1234);
         }
 	}
-    
+	
     std::cout << "OK : avl tree persistent array test\n";
 }
 
