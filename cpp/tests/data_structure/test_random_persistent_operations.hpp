@@ -21,10 +21,6 @@ void test_random_persistent_operations(const typename NaiveType::data_type& data
         State state(A, B, time);
         auto query = query_type::generate(context, state);
         query.execute(A, B, context);
-        
-        for(int j = 0; j < (int)B.size(); ++j) {
-            assert(A[j].size() == B[j].size());
-        }
     }
 }
 

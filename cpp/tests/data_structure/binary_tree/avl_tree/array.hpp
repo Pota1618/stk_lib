@@ -43,17 +43,17 @@ void avl_tree_array_test() {
         test_func({}, 123);
         
         {
-            std::vector<key_type> vec;
+            std::vector<key_type> vec = {1,2,3};
             value_generator<key_type> gen;
             for(int i = 0; i < 1000; ++i) vec.emplace_back(gen(rng));
             test_func(vec, 1234);
         }
 	}
-	/*
+	//*
 	// foldable array
 	{
 		using monoid_type = stk::affine_monoid<stk::modint998244353>;
-		using tree_type = stk::foldable_randomized_tree<monoid_type>;
+		using tree_type = stk::foldable_avl_tree<monoid_type>;
 		using array_type = stk::binary_tree_array<tree_type>;
 		
 		using key_type = monoid_type::value_type;
@@ -79,8 +79,7 @@ void avl_tree_array_test() {
             test_func(vec, 1234);
         }
 	}
-    */
-    
+    /**/
     std::cout << "OK : avl tree array test\n";
 }
 

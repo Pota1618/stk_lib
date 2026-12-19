@@ -2,6 +2,23 @@
 
 色々なアルゴリズムやデータ構造を集めたヘッダーオンリーライブラリ。
 
+# 今やってること
+
+```cpp : a
+int main() {
+    stk::test::randomized_tree_array_test();
+    stk::test::randomized_tree_lazy_array_test();
+    stk::test::randomized_tree_persistent_array_test();
+    stk::test::randomized_tree_persistent_lazy_array_test();
+    stk::test::randomized_tree_set_test();
+    // stk::test::randomized_tree_persistent_set_test();
+    
+    stk::test::avl_tree_array_test();
+    // stk::test::avl_tree_persistent_array_test();
+    stk::test::avl_tree_persistent_set_test();
+}
+```
+
 ## ディレクトリ構成
 
 ```txt
