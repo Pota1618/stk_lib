@@ -45,7 +45,7 @@ public:
     const_binary_tree_iterator(const binary_tree_iterator<DataStructure>& it) : idx(it.get_idx()), ptr(it.ptr) {}
     bool operator==(const const_binary_tree_iterator& other) const { return idx == other.idx && ptr == other.ptr; }
     bool operator!=(const const_binary_tree_iterator& other) const { return !(*this==other); }
-    void operator++() { assert(idx < node_type::size(get_root(*ptr))); ++idx; }
+    void operator++() { assert(idx < get_pool(*ptr)[get_root(*ptr)].size()); ++idx; }
     void operator--() { assert(0 < idx); --idx; }
     // コピーして実体を返す
     node_type::key_type operator*() { return ptr->get(idx); }

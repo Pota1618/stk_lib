@@ -2,7 +2,7 @@
 
 #include "stk/data_structure/binary_tree/tree/avl_tree_nodes.hpp"
 #include "stk/data_structure/binary_tree/tree/avl_tree.hpp"
-#include "stk/data_structure/binary_tree/persistent_binary_tree_set.hpp"
+#include "stk/data_structure/binary_tree/binary_tree_set.hpp"
 
 #include "tests/data_structure/test_random_persistent_operations.hpp"
 
@@ -26,7 +26,7 @@ void avl_tree_persistent_set_test() {
 		using monoid_type = stk::add_monoid<int>;
         using key_type = monoid_type::value_type;
 		using tree_type = stk::persistent_foldable_avl_tree<monoid_type>;
-		using set_type = stk::persistent_binary_tree_set<tree_type>;
+		using set_type = stk::binary_tree_set<tree_type>;
         using naive_type = sts::naive_set<key_type>;
 		
         using query_type = stk::test::variant_query<
@@ -40,6 +40,34 @@ void avl_tree_persistent_set_test() {
         
         auto test_func = st::test_random_persistent_operations<set_type, naive_type, query_type, context_type, state_type>;
         std::set<key_type> st;
+        test_func(st, 123);
+        {
+            random_generator rng;
+            value_generator<key_type> gen;
+            for(int i = 0; i < 100; ++i) st.emplace(gen(rng));
+            test_func(st, 123);
+        }
+	}
+    
+    // foldable persistent multiset
+    {
+		using monoid_type = stk::add_monoid<int>;
+        using key_type = monoid_type::value_type;
+		using tree_type = stk::persistent_foldable_avl_tree<monoid_type>;
+		using set_type = stk::binary_tree_multiset<tree_type>;
+        using naive_type = sts::naive_multiset<key_type>;
+		
+        using query_type = stk::test::variant_query<
+            sts::query_persistent_insert_multi<key_type>,
+            sts::query_persistent_erase<key_type>,
+            sts::query_persistent_prod<key_type>
+        >;
+        
+        using context_type = sts::foldable_set_context<monoid_type>;
+        using state_type = sts::persistent_set_state<set_type, naive_type>;
+        
+        auto test_func = st::test_random_persistent_operations<set_type, naive_type, query_type, context_type, state_type>;
+        std::multiset<key_type> st;
         test_func(st, 123);
         {
             random_generator rng;

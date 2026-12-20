@@ -5,11 +5,11 @@
 
 namespace stk::test::set {
 
-template <class T>
+template <class T, class Set = std::set<T>>
 struct naive_set {
-    std::set<T> data_;
+    Set data_;
     
-    using data_type = std::set<T>;
+    using data_type = Set;
     
     naive_set(const data_type& data) : data_(data) {}
     
@@ -28,7 +28,9 @@ struct naive_set {
     }
     
     int64_t size() { return (int64_t)data_.size(); }
-    
 };
+
+template <class T>
+using naive_multiset = naive_set<T, std::multiset<T>>;
 
 } // namespace stk::test::set

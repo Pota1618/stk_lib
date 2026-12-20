@@ -2,37 +2,66 @@
 
 色々なアルゴリズムやデータ構造を集めたヘッダーオンリーライブラリ。
 
-# 今やってること
+## 今やってること
 
-永続二分木があまりに遅いため、メモリプールを使用した実装に移行中。永続のみを移行することにしたのは、次のような理由が主。
+永続二分木があまりに遅いため、メモリプールを使用した実装に移行中。まず永続のみを移行することにしたのは、次のような理由が主。
 
 1. プログラム全体を通して状態を共有するため、動的なメモリ確保を考えなくてよく実装が比較的簡単なため。
 2. 1 に加えて、永続専用実装に絞ることで参照カウントや空き状況など追加の情報を完全に削ぎ落として高速化の恩恵をさらに高められるため。
 3. 将来的に非永続もメモリプールをつくるとしても、結局簡単なところから実装を進めないと厳しいため。
 
+メモリプールを抽象化したことで、非永続でもメモリプールの実装の差分だけで変更できるようになるはず。ざっくり次のようなことを実装すればいいはず。参照カウント方式以外はとりあえず実装できた。
+
+|操作|非永続|永続・履歴全保存|永続・参照カウント式|
+|-|-|-|-|
+|`allocate(t)`|領域再利用|末尾追加|領域再利用|
+|`retain(t)`|不要(所有権の複製自体を禁止)|何もしない|参照数増加|
+|`free(t)`|遅延解放|何もしない|参照数減少|
+|`writable(t)`|そのまま返す|複製|COW|
+|`operator[](t)`|ノード参照|ノード参照|ノード参照|
+
+＊COW ... Copy on Write. 参照カウントが 1、つまり他からの参照がない場合、コピーせずにそれを直接書き換えること。
+
+それぞれ
+
+- `unique_allocator`
+- `monotonic_allocator`
+- `reference_count_allocator`
+  
+と呼ぶことにする
+
 ## 現在の実装状況
 
-とりあえず
-- `persistent_avl_tree`
-- `persistent_avl_tree_node`
-- `foldable_persistent_avl_tree_node`
-- `persistent_set`
-
-のみ最初の実装が完了。
+パスコピーを含むノードとリソース管理の責務を allocator へ分離。これにより ordered set/multiset とその永続を含む型すべてが統合された。
+duplicate_node を手動で行っていた部分が、pool.writeble(node_ptr) として問い合わせる形になったことで、パスコピーをしない allocator では何もしないだけで対応できるようになったことが大きい。
 
 今あるテストで動くのはこんな感じ。一時的に RBST の永続集合が動かなくなった。これから RBST の永続データ構造が随時動かなくなって、代わりに AVL 木で動くようになっていくはず。すべて動いたら RBST を改修する。
 
 ```cpp
+// #include "tests/data_structure/binary_tree/randomized_tree/array.hpp"
+// #include "tests/data_structure/binary_tree/randomized_tree/lazy_array.hpp"
+// #include "tests/data_structure/binary_tree/randomized_tree/persistent_array.hpp"
+// #include "tests/data_structure/binary_tree/randomized_tree/persistent_lazy_array.hpp"
+// #include "tests/data_structure/binary_tree/randomized_tree/set.hpp"
+// #include "tests/data_structure/binary_tree/randomized_tree/persistent_set.hpp"
+
+#include "tests/data_structure/binary_tree/avl_tree/array.hpp"
+// #include "tests/data_structure/binary_tree/avl_tree/persistent_array.hpp"
+#include "tests/data_structure/binary_tree/avl_tree/set.hpp"
+#include "tests/data_structure/binary_tree/avl_tree/persistent_set.hpp"
+
+
 int main() {
-    stk::test::randomized_tree_array_test();
-    stk::test::randomized_tree_lazy_array_test();
-    stk::test::randomized_tree_persistent_array_test();
-    stk::test::randomized_tree_persistent_lazy_array_test();
-    stk::test::randomized_tree_set_test();
+    // stk::test::randomized_tree_array_test();
+    // stk::test::randomized_tree_lazy_array_test();
+    // stk::test::randomized_tree_persistent_array_test();
+    // stk::test::randomized_tree_persistent_lazy_array_test();
+    // stk::test::randomized_tree_set_test();
     // stk::test::randomized_tree_persistent_set_test();
     
     stk::test::avl_tree_array_test();
     // stk::test::avl_tree_persistent_array_test();
+    stk::test::avl_tree_set_test();
     stk::test::avl_tree_persistent_set_test();
 }
 ```

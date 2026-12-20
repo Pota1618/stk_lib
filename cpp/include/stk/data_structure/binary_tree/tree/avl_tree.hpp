@@ -121,7 +121,7 @@ public:
 	}
 
     static node_ptr_type get(node_ptr_type t, int64_t k) {
-		if(t == 0) return t;
+        if(t == 0) return t;
 		int64_t sz = pool[pool[t].left].size();
 		
 		if(sz > k) return get(pool[t].left, k);
@@ -208,26 +208,26 @@ private:
 
 template <class T>
 using avl_tree = basic_avl_tree<
-    persistent_avl_tree_node<T>,
-    internal::unique_allocator<persistent_avl_tree_node<T>>
+    avl_tree_node<T>,
+    internal::unique_allocator<avl_tree_node<T>>
 >;
 
 template <monoid_concept M>
 using foldable_avl_tree = basic_avl_tree<
-    persistent_foldable_avl_tree_node<M>,
-    internal::unique_allocator<persistent_foldable_avl_tree_node<M>>
+    foldable_avl_tree_node<M>,
+    internal::unique_allocator<foldable_avl_tree_node<M>>
 >;
 
 template <class T>
 using persistent_avl_tree = basic_avl_tree<
-    persistent_avl_tree_node<T>, 
-    internal::monotonic_allocator<persistent_avl_tree_node<T>>
+    avl_tree_node<T>, 
+    internal::monotonic_allocator<avl_tree_node<T>>
 >;
 
 template <monoid_concept M>
 using persistent_foldable_avl_tree = basic_avl_tree<
-    persistent_foldable_avl_tree_node<M>,
-    internal::monotonic_allocator<persistent_foldable_avl_tree_node<M>>
+    foldable_avl_tree_node<M>,
+    internal::monotonic_allocator<foldable_avl_tree_node<M>>
 >;
 
 } // namespace stk
