@@ -2,7 +2,8 @@
 
 #include "internal/binary_tree_concepts.hpp"
 #include "internal/binary_tree_iterator.hpp"
-#include "binary_tree_set.hpp"
+
+#include <set>
 
 namespace stk {
 
@@ -16,7 +17,7 @@ public:
     using iterator_type = const_binary_tree_iterator<persistent_binary_tree_set>;
 private:
     node_ptr_type root;
-    static constexpr auto& pool = node_type::pool_;
+    static constexpr auto& pool = tree_type::pool;
 public:
     persistent_binary_tree_set() : root(0) {}
     explicit persistent_binary_tree_set(const persistent_binary_tree_set& other) : root(other.root) {}
@@ -25,7 +26,7 @@ public:
         // TODO : implement build method
         int64_t i = 0;
         for(const auto& x : st) {
-            root = tree_type::insert(root, i, pool.insert(node_type(x)));
+            root = tree_type::insert(root, i, pool.allocate(node_type(x)));
             ++i;
         }
     }
@@ -52,8 +53,8 @@ public:
             return persistent_binary_tree_set(root);
         }
         
-        node_ptr_type ptr = node_type::pool_.insert(node_type(key));
-        auto new_root = tree_type::insert(tree_type::duplicate_node(root), res.get_idx(), ptr);
+        node_ptr_type ptr = pool.allocate(node_type(key));
+        auto new_root = tree_type::insert(pool.writable(root), res.get_idx(), ptr);
         return persistent_binary_tree_set(new_root);
     }
     
@@ -61,8 +62,8 @@ public:
     persistent_binary_tree_set insert(const key_type& key) const
     requires (AllowMulti) {
         iterator_type res = upper_bound(key);
-        node_ptr_type ptr = node_type::pool_.insert(node_type(key));
-        auto new_root = tree_type::insert(tree_type::duplicate_node(root), res.get_idx(), ptr);
+        node_ptr_type ptr = pool.allocate(node_type(key));
+        auto new_root = tree_type::insert(pool.writable(root), res.get_idx(), ptr);
         return persistent_binary_tree_set(new_root);
     }
     
@@ -77,7 +78,7 @@ public:
         if(l >= r) return persistent_binary_tree_set(root);
         
         node_ptr_type nl, nm, nr;
-        std::tie(nm, nr) = tree_type::split(tree_type::duplicate_node(root), r);
+        std::tie(nm, nr) = tree_type::split(pool.writable(root), r);
         std::tie(nl, nm) = tree_type::split(nm, l);
         auto new_root = tree_type::merge(nl, nr);
         return persistent_binary_tree_set(new_root);
@@ -98,11 +99,11 @@ public:
     key_type prod_index(std::int64_t l, std::int64_t r) const {
         assert(0 <= l && l <= size() && 0 <= r && r <= size());
         
-        typename node_type::allocator_type::rollback rollback(node_type::pool_);
+        internal::allocator_rollback rollback(pool);
         if(l >= r) return node_type::key_monoid::e();
 
         node_ptr_type nl, nm, nr;
-        std::tie(nl, nm) = tree_type::split(tree_type::duplicate_node(root), l);
+        std::tie(nl, nm) = tree_type::split(pool.writable(root), l);
 		std::tie(nm, nr) = tree_type::split(nm, r-l);
 		auto res = pool[nm].prod;
 

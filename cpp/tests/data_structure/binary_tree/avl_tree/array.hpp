@@ -23,7 +23,7 @@ void avl_tree_array_test() {
 	// standard array
 	{
 		using key_type = int;
-		using tree_type = stk::avl_tree<key_type>;
+		using tree_type = stk::persistent_avl_tree<key_type>;
 		using array_type = stk::binary_tree_array<tree_type>;
 		
 		using naive_type = st::naive_array<key_type>;

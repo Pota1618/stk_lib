@@ -19,7 +19,6 @@ template <class T>
 class memory_allocator {
 public:
     using ptr_type = std::int64_t;
-    using cnt_type = std::uint32_t;
 private:
     std::vector<T> pool_;
     std::vector<ptr_type> free_address_;

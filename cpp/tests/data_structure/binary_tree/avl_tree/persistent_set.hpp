@@ -25,8 +25,7 @@ void avl_tree_persistent_set_test() {
     {
 		using monoid_type = stk::add_monoid<int>;
         using key_type = monoid_type::value_type;
-		using node_type = stk::persistent_foldable_avl_tree_node<monoid_type>;
-		using tree_type = stk::basic_persistent_avl_tree<node_type, true>;
+		using tree_type = stk::persistent_foldable_avl_tree<monoid_type>;
 		using set_type = stk::persistent_binary_tree_set<tree_type>;
         using naive_type = sts::naive_set<key_type>;
 		

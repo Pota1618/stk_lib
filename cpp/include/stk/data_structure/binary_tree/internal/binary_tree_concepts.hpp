@@ -13,7 +13,7 @@ concept binary_tree_concept = requires (
 	typename Tree::node_type node_type,
 	typename Tree::node_ptr_type ptr_type
 ) {
-	{ Tree::enable_path_copying } -> std::convertible_to<bool>;
+	// { Tree::enable_path_copying } -> std::convertible_to<bool>;
 	
 	// node_ptr merge(ptr l, ptr r)
 	{ Tree::merge(ptr_type, ptr_type) } -> std::same_as<decltype(ptr_type)>;

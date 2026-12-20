@@ -72,9 +72,6 @@ struct persistent_avl_tree_node {
     node_ptr_type left, right;
     std::int64_t subtree_info; // [size][height] = [56 bit][6 bit]
     
-    using allocator_type = typename internal::memory_allocator<node_type>;
-    inline static allocator_type pool_ = allocator_type(std::vector<node_type>(1));
-
     constexpr persistent_avl_tree_node()
         : key(T()), left(0), right(0), subtree_info(0) {}
     constexpr persistent_avl_tree_node(const key_type& x)
@@ -82,11 +79,10 @@ struct persistent_avl_tree_node {
     
     inline std::int64_t size() const { return subtree_info >> 6; }
     inline std::int8_t height() const { return subtree_info & 0b111111; }
-    inline std::int8_t balance_factor() const { return pool_.get(left).height() - pool_.get(right).height(); }
     
-    inline void update() {
-        subtree_info = ((pool_.get(left).size() + 1 + pool_.get(right).size()) << 6) | 
-                        (1 + std::max(pool_.get(left).height(), pool_.get(right).height()));
+    inline void update(const node_type& left, const node_type& right) {
+        subtree_info = ((left.size() + 1 + right.size()) << 6) | 
+                        (1 + std::max(left.height(), right.height()));
     }
 };
 
@@ -100,9 +96,6 @@ struct persistent_foldable_avl_tree_node {
     key_type prod;
     node_ptr_type left, right;
     std::int64_t subtree_info; // [size][height] = [56 bit][6 bit]
-    
-    using allocator_type = typename internal::memory_allocator<node_type>;
-    inline static allocator_type pool_ = allocator_type(std::vector<node_type>(1));
 
     constexpr persistent_foldable_avl_tree_node()
         : key(M::e()), prod(M::e()), left(0), right(0), subtree_info(0) {}
@@ -111,15 +104,14 @@ struct persistent_foldable_avl_tree_node {
     
     inline std::int64_t size() const { return subtree_info >> 6; }
     inline std::int8_t height() const { return subtree_info & 0b111111; }
-    inline std::int8_t balance_factor() const { return pool_.get(left).height() - pool_.get(right).height(); }
     
-    inline void update() {
-        subtree_info = ((pool_.get(left).size() + 1 + pool_.get(right).size()) << 6) | 
-                        (1 + std::max(pool_.get(left).height(), pool_.get(right).height()));
+    inline void update(const node_type& left, const node_type& right) {
+        subtree_info = ((left.size() + 1 + right.size()) << 6) | 
+                        (1 + std::max(left.height(), right.height()));
         prod = key_monoid::op(
-				(pool_.get(right).prod), key_monoid::op(
+				right.prod, key_monoid::op(
 				key,
-				(pool_.get(left).prod)
+				left.prod
 			)
 		);
     }

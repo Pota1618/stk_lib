@@ -16,7 +16,7 @@ concept binary_tree_node_concept = requires (
 	requires std::same_as<decltype(node.left), decltype(node_ptr)>;
 	requires std::same_as<decltype(node.right), decltype(node_ptr)>;
 	// { Node::size(node_ptr) } -> std::same_as<int64_t>;
-	{ node.update() } -> std::same_as<void>;
+	// { node.update() } -> std::same_as<void>;
 };
 
 template <class Node>
