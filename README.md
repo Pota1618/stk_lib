@@ -37,6 +37,20 @@ duplicate_node を手動で行っていた部分が、pool.writeble(node_ptr) �
 
 今あるテストで動くのはこんな感じ。一時的に RBST の永続集合が動かなくなった。これから RBST の永続データ構造が随時動かなくなって、代わりに AVL 木で動くようになっていくはず。すべて動いたら RBST を改修する。
 
+- AVL 木
+  - [x] おそらくすべての実装
+  - [ ] reversible ノード
+- RBST
+  - [ ] なにもできてない
+- 赤黒木
+  - [ ] なにもできてない
+- データ構造
+  - [x] 配列
+  - [x] 集合
+  - [ ] 連想配列
+- その他
+  - [ ] ref count allocator
+
 ```cpp
 // #include "tests/data_structure/binary_tree/randomized_tree/array.hpp"
 // #include "tests/data_structure/binary_tree/randomized_tree/lazy_array.hpp"
@@ -46,10 +60,11 @@ duplicate_node を手動で行っていた部分が、pool.writeble(node_ptr) �
 // #include "tests/data_structure/binary_tree/randomized_tree/persistent_set.hpp"
 
 #include "tests/data_structure/binary_tree/avl_tree/array.hpp"
-// #include "tests/data_structure/binary_tree/avl_tree/persistent_array.hpp"
+#include "tests/data_structure/binary_tree/avl_tree/lazy_array.hpp"
+#include "tests/data_structure/binary_tree/avl_tree/persistent_array.hpp"
+#include "tests/data_structure/binary_tree/avl_tree/persistent_lazy_array.hpp"
 #include "tests/data_structure/binary_tree/avl_tree/set.hpp"
 #include "tests/data_structure/binary_tree/avl_tree/persistent_set.hpp"
-
 
 int main() {
     // stk::test::randomized_tree_array_test();
@@ -60,7 +75,9 @@ int main() {
     // stk::test::randomized_tree_persistent_set_test();
     
     stk::test::avl_tree_array_test();
-    // stk::test::avl_tree_persistent_array_test();
+    stk::test::avl_tree_lazy_array_test();
+    stk::test::avl_tree_persistent_array_test();
+    stk::test::avl_tree_persistent_lazy_array_test();
     stk::test::avl_tree_set_test();
     stk::test::avl_tree_persistent_set_test();
 }

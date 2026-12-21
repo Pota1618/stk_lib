@@ -1,0 +1,176 @@
+#pragma once
+
+#include <cassert>
+
+#include "internal/binary_tree_concepts.hpp"
+#include "internal/binary_tree_iterator.hpp"
+#include "internal/storage.hpp"
+
+namespace stk {
+
+template <binary_tree_concept Tree>
+class binary_tree_array {
+public:
+    using tree_type = Tree;
+    using node_type = tree_type::node_type;
+    using node_ptr_type = tree_type::node_ptr_type;
+    using key_type = node_type::key_type;
+    using iterator_type = const_binary_tree_iterator<binary_tree_array>;
+    
+protected:
+    friend class internal::binary_tree_root_access;
+    node_ptr_type root;
+    inline static constexpr auto& pool = tree_type::pool;
+    inline static constexpr node_ptr_type nil = 0;
+    
+    inline static constexpr bool is_persistent = !std::same_as<typename tree_type::allocator_type, internal::unique_allocator<node_type>>;
+    inline static constexpr bool is_foldable = foldable_binary_tree_concept<tree_type>;
+    inline static constexpr bool is_lazy = lazy_binary_tree_concept<tree_type>;
+    
+public:
+    binary_tree_array() : root(nil) {}
+    explicit binary_tree_array(node_ptr_type root) : root(root) {}
+    explicit binary_tree_array(const std::vector<key_type>& vec) : root(nil) {
+        root = build(vec, 0, (int64_t)vec.size());
+    }
+    ~binary_tree_array() { pool.free(root); }
+    
+    int64_t size() const { return pool[root].size(); }
+    iterator_type begin() const { return iterator_type(0, this); }
+    iterator_type end() const { return iterator_type(size(), this); }
+    
+    key_type get(int64_t idx) {
+        assert(0 <= idx && idx < size());
+        return pool[tree_type::get(root, idx)].key;
+    }
+    
+    const key_type& get(int64_t idx) const {
+        assert(0 <= idx && idx < size());
+        return pool[tree_type::get(root, idx)].key;
+    }
+    
+    binary_tree_array insert(std::int64_t idx, const key_type& x) requires (is_persistent) {
+        assert(0 <= idx && idx <= size());
+        return binary_tree_array(tree_type::insert(pool.writable(root), idx, pool.allocate(node_type(x))));
+    }
+    
+    iterator_type insert(std::int64_t idx, const key_type& x) requires (!is_persistent) {
+        assert(0 <= idx && idx <= size());
+        root = tree_type::insert(root, idx, pool.allocate(node_type(x)));
+        return iterator_type(idx, this);
+    }
+    
+    binary_tree_array erase(int64_t idx) requires (is_persistent) {
+        assert(0 <= idx && idx < size());
+        return binary_tree_array(tree_type::erase(pool.writable(root), idx));
+    }
+    
+    void erase(int64_t idx) requires (!is_persistent) {
+        assert(0 <= idx && idx < size());
+        root = tree_type::erase(root, idx);
+    }
+    
+    binary_tree_array set(int64_t idx, const key_type& x) const requires (is_persistent) {
+        return binary_tree_array(set_impl(idx, x));
+    }
+    
+    void set(std::int64_t idx, const key_type& x) requires (!is_persistent) {
+        root = set_impl(idx, x);
+    }
+    
+    key_type prod(std::int64_t l, std::int64_t r) const 
+    requires (is_foldable && is_persistent)  {
+        internal::allocator_rollback rollback(pool);
+        return prod_impl(l, r).second;
+    }
+    
+    key_type prod(std::int64_t l, std::int64_t r) 
+    requires (is_foldable && !is_persistent)  {
+        auto [new_root, res] = prod_impl(l, r);
+        root = new_root;
+        return res;
+    }
+    
+    template <class Node = node_type>
+    requires (is_lazy && is_persistent)
+    binary_tree_array apply(std::int64_t l, std::int64_t r, const Node::lazy_type& f) const {
+        auto new_root = apply_impl(l, r, f);
+        return binary_tree_array(new_root);
+    }
+    
+    template <class Node = node_type>
+    requires (is_lazy && !is_persistent)
+    void apply(int64_t l, int64_t r, const Node::lazy_type& f) {
+        root = apply_impl(l, r, f);
+	}
+    
+    std::pair<binary_tree_array, binary_tree_array> split(std::int64_t k) const 
+    requires (is_persistent) {
+        assert(0 <= k && k <= size());
+        auto [tl, tr] = tree_type::split(pool.writable(root), k);
+        return std::make_pair(binary_tree_array(tl), binary_tree_array(tr));
+    }
+    
+private:
+    node_ptr_type build(const std::vector<key_type>& vec, int64_t l, int64_t r) {
+        if(l >= r) return nil;
+        int64_t mid = l + (r - l) / 2;
+        node_ptr_type new_root = pool.allocate(node_type(vec[mid]));
+        pool[new_root].left = build(vec, l, mid);
+        pool[new_root].right = build(vec, mid + 1, r);
+        tree_type::update(new_root);
+        return new_root;
+    }
+    
+    inline node_ptr_type set_impl(std::int64_t idx, const key_type& x) const {
+        assert(0 <= idx && idx < size());
+        auto new_root = tree_type::erase(pool.writable(root), idx);
+        return tree_type::insert(new_root, idx, pool.allocate(node_type(x)));
+    }
+    
+    inline std::pair<node_ptr_type, key_type> prod_impl(std::int64_t l, std::int64_t r) const 
+    requires (is_foldable) {
+        assert(0 <= l && l <= size() && 0 <= r && r <= size());
+        
+        if(l >= r) {
+            return std::make_pair(root, node_type::key_monoid::e());
+        }
+
+        node_ptr_type nl, nm, nr;
+        std::tie(nl, nm) = tree_type::split(pool.writable(root), l);
+		std::tie(nm, nr) = tree_type::split(nm, r-l);
+		
+        if constexpr (is_persistent) {
+            return std::make_pair(nil, pool[nm].prod);
+        }
+        else {
+            const auto prod = pool[nm].prod;
+            auto new_root = tree_type::merge(tree_type::merge(nl, nm), nr);
+            return std::make_pair(new_root, prod);
+        }
+    }
+    
+    // クラスがテンプレートでインスタンス化されると即座にすべての関数宣言（引数や戻り値の型）がチェックされ
+    // node_type::lazy_type がない場合にエラーになる。
+    // 関数自体をテンプレート化することで、実際に使用されるまで評価を遅延させて、
+    // さらに requires を直後に置くことで存在しないときに評価されることを防いでいる。
+    template <class Node = node_type>
+    requires (is_lazy)
+    inline node_ptr_type apply_impl(std::int64_t l, std::int64_t r, const Node::lazy_type& f) const {
+        assert(0 <= l && l <= size() && 0 <= r && r <= size());
+        if(l >= r) return root;
+        
+		node_ptr_type nl, nm, nr;
+		std::tie(nl, nm) = tree_type::split(pool.writable(root), l);
+		std::tie(nm, nr) = tree_type::split(nm, r-l);
+		
+		if constexpr (reversible_binary_tree_concept<tree_type>) 
+			pool[nm].map(f, false);
+		else
+			pool[nm].map(f);
+		
+		return tree_type::merge(tree_type::merge(nl, nm), nr);
+    }
+};
+
+} // namespace stk

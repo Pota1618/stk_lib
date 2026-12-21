@@ -1,0 +1,90 @@
+#pragma once
+
+#include "stk/data_structure/binary_tree/binary_tree_array.hpp"
+#include "stk/data_structure/binary_tree/tree/avl_tree.hpp"
+
+#include "tests/data_structure/test_random_operations.hpp"
+
+#include "tests/support/array/context.hpp"
+#include "tests/support/array/naive.hpp"
+#include "tests/support/array/query.hpp"
+#include "tests/support/variant_query.hpp"
+
+#include "stk/math/algebraic_structures.hpp"
+#include <iostream>
+
+namespace stk::test {
+
+void avl_tree_lazy_array_test() {
+    namespace st = stk::test::array;
+	
+    random_generator rng;
+    
+	// lazy array
+	{
+		using map_monoid_type = stk::range_affine_range_sum<modint998244353>;
+		using key_type = map_monoid_type::data_monoid::value_type;
+		using lazy_type = map_monoid_type::lazy_monoid::value_type;
+		using tree_type = stk::lazy_avl_tree<map_monoid_type>;
+		using array_type = stk::binary_tree_array<tree_type>;
+		
+		using naive_type = st::naive_array<key_type>;
+		
+		using query_type = stk::test::variant_query<
+			st::query_insert<key_type, false>, 
+			st::query_erase<false>, 
+			st::query_set<key_type, false>, 
+			st::query_get,
+			st::query_apply<lazy_type, false>,
+			st::query_prod
+		>;
+		
+		using context_type = st::lazy_array_context<map_monoid_type>;
+		using state_type = st::array_state;
+		
+		const auto test_func = stk::test::test_random_operations<array_type, naive_type, query_type, context_type, state_type>;
+		
+        test_func({}, 123);
+        
+        {
+            std::vector<key_type> vec = {1,2,3};
+            value_generator<key_type> gen;
+            for(int i = 0; i < 1000; ++i) vec.emplace_back(gen(rng));
+            test_func(vec, 1234567);
+        }
+		std::cout << "OK : avl tree lazy array test\n";
+	}
+	/*
+	// foldable array
+	{
+		using monoid_type = stk::affine_monoid<stk::modint998244353>;
+		using tree_type = stk::foldable_avl_tree<monoid_type>;
+		using array_type = stk::binary_tree_array<tree_type>;
+		
+		using key_type = monoid_type::value_type;
+		using naive_type = st::naive_array<key_type>;
+		
+		using query_type = stk::test::variant_query<
+			st::query_insert<key_type, false>, 
+			st::query_erase<false>,
+			st::query_set<key_type, false>, 
+			st::query_get,
+			st::query_prod
+		>;
+		
+		using context_type = st::foldable_array_context<monoid_type>;
+		using state_type = st::array_state;
+		
+		const auto test_func = stk::test::test_random_operations<array_type, naive_type, query_type, context_type, state_type>;
+		test_func({}, 123);
+        {
+            std::vector<key_type> vec;
+            value_generator<key_type> gen;
+            for(int i = 0; i < 1000; ++i) vec.emplace_back(gen(rng));
+            test_func(vec, 1234);
+        }
+	}
+    /**/
+}
+
+} // namespace stk::test

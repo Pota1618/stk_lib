@@ -47,6 +47,8 @@ void avl_tree_persistent_set_test() {
             for(int i = 0; i < 100; ++i) st.emplace(gen(rng));
             test_func(st, 123);
         }
+        
+        std::cout << "OK : avl tree persistent set test\n";
 	}
     
     // foldable persistent multiset
@@ -75,9 +77,9 @@ void avl_tree_persistent_set_test() {
             for(int i = 0; i < 100; ++i) st.emplace(gen(rng));
             test_func(st, 123);
         }
+        
+        std::cout << "OK : avl tree persistent multiset test\n";
 	}
-    
-    std::cout << "OK : avl tree persistent set test\n";
 }
 
 } // namespace stk::test

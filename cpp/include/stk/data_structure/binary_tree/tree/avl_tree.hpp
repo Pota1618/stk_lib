@@ -8,46 +8,6 @@
 #include "stk/data_structure/binary_tree/internal/storage.hpp"
 
 namespace stk {
-    
-template <typename Node>
-void dump_tree(const typename Node::node_ptr_type& root,
-               std::ostream& os = std::cerr) {
-    using node_ptr_type = typename Node::node_ptr_type;
-
-    if (!root) {
-        os << "(empty)\n";
-        return;
-    }
-
-    auto dfs = [&](auto& self, const node_ptr_type& node,
-                   const std::string& prefix, bool is_right,
-                   bool is_root) -> void {
-        if (!node) return;
-
-        if (node->right) {
-            std::string next_prefix =
-                is_root ? "" : prefix + (is_right ? "    " : "|   ");
-            self(self, node->right, next_prefix, true, false);
-        }
-
-        os << prefix;
-        if (!is_root) {
-            os << (is_right ? ",-- " : "`-- ");
-        }
-        os << node->key
-           << " [sz=" << Node::size(node)
-           << ", h=" << +(Node::height(node))
-           << ", bf=" << +(Node::height(node->left) - Node::height(node->right)) << "]\n";
-
-        if (node->left) {
-            std::string next_prefix =
-                is_root ? "" : prefix + (is_right ? "|   " : "    ");
-            self(self, node->left, next_prefix, false, false);
-        }
-    };
-
-    dfs(dfs, root, "", false, true);
-}
 
 template <binary_tree_node_concept Node, class Allocator>
 class basic_avl_tree {
@@ -57,6 +17,7 @@ public:
     using key_type = node_type::key_type;
     using allocator_type = Allocator;
     inline static allocator_type pool;
+    inline static constexpr node_ptr_type nil = 0;
 public:
     static node_ptr_type join(node_ptr_type tl, node_ptr_type node, node_ptr_type tr) {
         std::int8_t bf = pool[tl].height() - pool[tr].height();
@@ -67,25 +28,28 @@ public:
             return node;
 		}
         else if (bf > 0) {
-            pool[tl].right = join(pool.writable(pool[tl].right), node, tr);
+            prepare<false, true>(tl); // tl の右をコピー
+            pool[tl].right = join(pool[tl].right, node, tr);
             return balance(tl);
 		}
         else {
-            pool[tr].left = join(tl, node, pool.writable(pool[tr].left));
+            prepare<true, false>(tr); // tr の左をコピー
+            pool[tr].left = join(tl, node, pool[tr].left);
             return balance(tr);
 		}
     }
 
     static std::pair<node_ptr_type, node_ptr_type> split(node_ptr_type node, int index) {
-		if (node == 0) return {0, 0};
+		if (node == nil) return {nil, nil};
         
-        // 子を独立させる
-        node_ptr_type l = pool.writable(pool[node].left);
-        node_ptr_type r = pool.writable(pool[node].right);
+        // 子を独立させる (両方をコピー)
+        prepare<true, true>(node);
+        node_ptr_type l = pool[node].left;
+        node_ptr_type r = pool[node].right;
     
         // ルートにひとつに独立させる
-        pool[node].left = 0;
-        pool[node].right = 0;
+        pool[node].left = nil;
+        pool[node].right = nil;
         
 		auto lsize = pool[l].size();
 		if (index < lsize) {
@@ -97,13 +61,13 @@ public:
 			return {join(l, node, tl), tr};
 		} 
         else {
-            return {l, join(0, node, r)};
+            return {l, join(nil, node, r)};
         }
 	}
 
     static node_ptr_type merge(node_ptr_type tl, node_ptr_type tr) {
-        if(tl == 0) return tr;
-        if(tr == 0) return tl;
+        if(tl == nil) return tr;
+        if(tr == nil) return tl;
         auto [tl2, mid] = split_last(tl);
         return join(tl2, mid, tr);
     }
@@ -121,7 +85,8 @@ public:
 	}
 
     static node_ptr_type get(node_ptr_type t, int64_t k) {
-        if(t == 0) return t;
+        if(t == nil) return nil;
+        prepare<false, false>(t);
 		int64_t sz = pool[pool[t].left].size();
 		
 		if(sz > k) return get(pool[t].left, k);
@@ -134,9 +99,19 @@ public:
     }
     
 private:
+    /*
+    // 左回転: x の右子 y を新しい根にして返す
+    //   x                  y
+    //  / \                / \
+    // A   y     --->     x   C
+    //    / \            / \
+    //   B   C          A   B
+    */
     inline static node_ptr_type rotate_left(node_ptr_type x) {
         // 帰りがけに見ているだけなので多分コピー不要
         node_ptr_type y = pool[x].right;
+        // y の lazy が x にかかるとこまるので解消しておく
+        prepare<false, false>(y);
         node_ptr_type b = pool[y].left;
 
         pool[x].right = b;
@@ -147,9 +122,18 @@ private:
         return y;
     }
 
+    /*
+    // 右回転: y の左子 x を新しい根にして返す
+    //     y              x
+    //    / \            / \
+    //   x   C   --->   A   y
+    //  / \                / \
+    // A   B              B   C
+    */
     inline static node_ptr_type rotate_right(node_ptr_type y) {
         // 帰りがけに見ているだけなので多分コピー不要
         node_ptr_type x = pool[y].left;
+        prepare<false, false>(x);
         node_ptr_type b = pool[x].right;
 
         pool[y].left = b;
@@ -165,7 +149,7 @@ private:
     }
     
     inline static node_ptr_type balance(node_ptr_type tree) {
-        if(tree == 0) return 0;
+        if(tree == nil) return nil;
         
         node_ptr_type tl = pool[tree].left;
         node_ptr_type tr = pool[tree].right;
@@ -192,17 +176,41 @@ private:
     }
 
     static std::pair<node_ptr_type, node_ptr_type> split_last(node_ptr_type t) {
-        if (pool[t].right == 0) {
+        prepare<true, true>(t);
+        auto l = pool[t].left;
+        auto r = pool[t].right;
+        if (r == nil) {
             // t 自身が最大要素。左子 t->left がそのまま残りの木になる
-            node_ptr_type rem = pool.writable(pool[t].left);
-            pool[t].left = 0;
-            pool[t].right = 0;
+            // 右は空なので代入の必要なし
+            pool[t].left = nil;
             update(t);
-            return {rem, t};
+            return {l, t};
         }
 
-        auto [rem, last] = split_last(pool.writable(pool[t].right));
-        return {join(pool.writable(pool[t].left), t, rem), last};
+        auto [rem, last] = split_last(r);
+        return {join(l, t, rem), last};
+    }
+    
+    // t の子を書き込み可能にする (lazy の消化とコピー)
+    // join, split, split_last の最初で呼ばれる
+    template <bool L, bool R>
+    inline static void prepare(node_ptr_type t) {
+        if constexpr (lazy_binary_tree_node_concept<node_type>) {
+            auto l = pool.writable(pool[t].left);
+            auto r = pool.writable(pool[t].right);
+
+            pool[t].left = l;
+            pool[t].right = r;
+            
+            pool[t].propagate(pool[l], pool[r]);
+        }
+        else {
+            if constexpr (L)
+                pool[t].left = pool.writable(pool[t].left);
+
+            if constexpr (R)
+                pool[t].right = pool.writable(pool[t].right);
+        }
     }
 };
 
@@ -218,6 +226,12 @@ using foldable_avl_tree = basic_avl_tree<
     internal::unique_allocator<foldable_avl_tree_node<M>>
 >;
 
+template <map_monoid_concept MM>
+using lazy_avl_tree = basic_avl_tree<
+    lazy_avl_tree_node<MM>,
+    internal::unique_allocator<lazy_avl_tree_node<MM>>
+>;
+
 template <class T>
 using persistent_avl_tree = basic_avl_tree<
     avl_tree_node<T>, 
@@ -228,6 +242,12 @@ template <monoid_concept M>
 using persistent_foldable_avl_tree = basic_avl_tree<
     foldable_avl_tree_node<M>,
     internal::monotonic_allocator<foldable_avl_tree_node<M>>
+>;
+
+template <map_monoid_concept MM>
+using persistent_lazy_avl_tree = basic_avl_tree<
+    lazy_avl_tree_node<MM>,
+    internal::monotonic_allocator<lazy_avl_tree_node<MM>>
 >;
 
 } // namespace stk

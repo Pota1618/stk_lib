@@ -1,6 +1,6 @@
 #pragma once
 
-#include "stk/data_structure/binary_tree/array/binary_tree_array.hpp"
+#include "stk/data_structure/binary_tree/binary_tree_array.hpp"
 #include "stk/data_structure/binary_tree/tree/avl_tree.hpp"
 
 #include "tests/data_structure/test_random_operations.hpp"
@@ -48,8 +48,9 @@ void avl_tree_array_test() {
             for(int i = 0; i < 1000; ++i) vec.emplace_back(gen(rng));
             test_func(vec, 1234);
         }
+		std::cout << "OK : avl tree standard array test\n";
 	}
-	//*
+	
 	// foldable array
 	{
 		using monoid_type = stk::affine_monoid<stk::modint998244353>;
@@ -78,9 +79,10 @@ void avl_tree_array_test() {
             for(int i = 0; i < 1000; ++i) vec.emplace_back(gen(rng));
             test_func(vec, 1234);
         }
+		std::cout << "OK : avl tree foldable array test\n";
 	}
-    /**/
-    std::cout << "OK : avl tree array test\n";
+    
+    
 }
 
 } // namespace stk::test
