@@ -26,6 +26,7 @@ protected:
     inline static constexpr bool is_persistent = !std::same_as<typename tree_type::allocator_type, internal::unique_allocator<node_type>>;
     inline static constexpr bool is_foldable = foldable_binary_tree_concept<tree_type>;
     inline static constexpr bool is_lazy = lazy_binary_tree_concept<tree_type>;
+    inline static constexpr bool is_reversible = reversible_binary_tree_concept<tree_type>;
     
 public:
     binary_tree_array() : root(nil) {}
@@ -104,6 +105,16 @@ public:
         root = apply_impl(l, r, f);
 	}
     
+    binary_tree_array reverse(std::int64_t l, std::int64_t r) const 
+    requires (is_reversible && is_persistent) {
+        return binary_tree_array(reverse_impl(l, r));
+    }
+    
+    void reverse(std::int64_t l, std::int64_t r)
+    requires (is_reversible && !is_persistent) {
+		root = reverse_impl(l, r);
+    }
+    
     std::pair<binary_tree_array, binary_tree_array> split(std::int64_t k) const 
     requires (is_persistent) {
         assert(0 <= k && k <= size());
@@ -168,6 +179,20 @@ private:
 			pool[nm].map(f, false);
 		else
 			pool[nm].map(f);
+		
+		return tree_type::merge(tree_type::merge(nl, nm), nr);
+    }
+
+    node_ptr_type reverse_impl(std::int64_t l, std::int64_t r) const 
+    requires (is_reversible) {
+        assert(0 <= l && l <= size() && 0 <= r && r <= size());
+        if(l >= r) return root;
+        
+		node_ptr_type nl, nm, nr;
+		std::tie(nl, nm) = tree_type::split(pool.writable(root), l);
+		std::tie(nm, nr) = tree_type::split(nm, r-l);
+		
+		pool[nm].map(node_type::lazy_monoid::e(), true);
 		
 		return tree_type::merge(tree_type::merge(nl, nm), nr);
     }

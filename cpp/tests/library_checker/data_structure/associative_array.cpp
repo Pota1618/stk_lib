@@ -13,7 +13,7 @@ https://judge.yosupo.jp/problem/associative_array
 */
 
 #include "stk/data_structure/binary_tree/binary_tree_map.hpp"
-#include "stk/data_structure/binary_tree/tree/randomized_tree.hpp"
+#include "stk/data_structure/binary_tree/tree/avl_tree.hpp"
 
 #include <iostream>
 using namespace std;
@@ -22,7 +22,7 @@ int main() {
     using Key = long long;
     using Value = long long;
     using Pair = std::pair<const Key, Value>;
-    using Tree = stk::randomized_tree<Pair>;
+    using Tree = stk::avl_tree<Pair>;
     
     stk::binary_tree_map<Tree> mp;
     

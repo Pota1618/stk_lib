@@ -48,11 +48,11 @@ requires (
 	typename Node::lazy_type lazy_type
 ) {
 	requires std::same_as<decltype(node.lazy), decltype(lazy_type)>;
-	// { node.propagate() } -> std::same_as<void>;
-	// requires (
-	// 	requires { { node.map(lazy_type) } -> std::same_as<void>; } ||
-	// 	requires { { node.map(lazy_type, std::declval<bool>()) } -> std::same_as<void>; }
-	// );
+	{ node.propagate(node, node) } -> std::same_as<void>;
+	requires (
+		requires { { node.map(lazy_type) } -> std::same_as<void>; } ||
+		requires { { node.map(lazy_type, std::declval<bool>()) } -> std::same_as<void>; }
+	);
 };
 
 } // namespace stk

@@ -1,6 +1,6 @@
 #pragma once
 
-#include "stk/data_structure/binary_tree/array/binary_tree_array.hpp"
+#include "stk/data_structure/binary_tree/binary_tree_array.hpp"
 #include "stk/data_structure/binary_tree/tree/randomized_tree.hpp"
 
 #include "tests/data_structure/test_random_operations.hpp"
@@ -48,6 +48,7 @@ void randomized_tree_array_test() {
             for(int i = 0; i < 1000; ++i) vec.emplace_back(gen(rng));
             test_func(vec, 1234);
         }
+		std::cout << "OK : randomized tree array test\n";
 	}
 	
 	// foldable array
@@ -78,9 +79,8 @@ void randomized_tree_array_test() {
             for(int i = 0; i < 1000; ++i) vec.emplace_back(gen(rng));
             test_func(vec, 1234);
         }
+		std::cout << "OK : randomized tree foldable array test\n";
 	}
-    
-    std::cout << "OK : randomized tree array test\n";
 }
 
 } // namespace stk::test

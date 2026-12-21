@@ -1,6 +1,6 @@
 #pragma once
 
-#include "stk/data_structure/binary_tree/array/persistent_binary_tree_array.hpp"
+#include "stk/data_structure/binary_tree/binary_tree_array.hpp"
 #include "stk/data_structure/binary_tree/tree/randomized_tree.hpp"
 
 #include "tests/data_structure/test_random_persistent_operations.hpp"
@@ -26,7 +26,7 @@ void randomized_tree_persistent_array_test() {
 	{
 		using key_type = int;
 		using tree_type = stk::persistent_randomized_tree<key_type>;
-		using array_type = stk::persistent_binary_tree_array<tree_type>;
+		using array_type = stk::binary_tree_array<tree_type>;
 		
 		using naive_type = st::naive_array<key_type>;
 		
@@ -49,13 +49,14 @@ void randomized_tree_persistent_array_test() {
             for(int i = 0; i < 1000; ++i) vec.emplace_back(gen(rng));
             test_func(vec, 1234);
         }
+		std::cout << "OK : randomized tree persistent array test\n";
 	}
 	
 	// persistent foldable array
 	{
 		using monoid_type = stk::affine_monoid<stk::modint998244353>;
 		using tree_type = stk::persistent_foldable_randomized_tree<monoid_type>;
-		using array_type = stk::persistent_binary_tree_array<tree_type>;
+		using array_type = stk::binary_tree_array<tree_type>;
 		
 		using key_type = monoid_type::value_type;
 		using naive_type = st::naive_array<key_type>;
@@ -80,9 +81,8 @@ void randomized_tree_persistent_array_test() {
             for(int i = 0; i < 1000; ++i) vec.emplace_back(gen(rng));
             test_func(vec, 1234);
         }
+		std::cout << "OK : randomized tree persistent foldable array test\n";
 	}
-    
-    std::cout << "OK : randomized tree persistent array test\n";
 }
 
 } // namespace stk::test

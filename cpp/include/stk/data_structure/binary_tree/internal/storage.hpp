@@ -67,7 +67,8 @@ public:
         free(nodes[res].left);
         free(nodes[res].right);
         
-        nodes[res] = x;
+        std::destroy_at(&nodes[res]);
+        new (&nodes[res]) node_type(x);
         return res;
     }
     

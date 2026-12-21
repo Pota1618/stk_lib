@@ -22,12 +22,14 @@ public:
 private:
     friend class internal::binary_tree_root_access;
     node_ptr_type root;
-    static constexpr auto& pool = tree_type::pool;
-    static constexpr node_ptr_type nil = 0;
+    inline static constexpr auto& pool = tree_type::pool;
+    inline static constexpr node_ptr_type nil = 0;
 public:
     binary_tree_set() : root(nil) {}
+private:
+    explicit binary_tree_set(node_ptr_type new_root) requires (is_persistent) : root(new_root) {}
+public:
     explicit binary_tree_set(const binary_tree_set& other) : root(other.root) {}
-    explicit binary_tree_set(node_ptr_type new_root) : root(new_root) {}
     explicit binary_tree_set(const std::set<key_type>& st) : root(nil) {
         // TODO : implement O(N) build method
         int64_t i = 0;
@@ -45,7 +47,7 @@ public:
         }
     }
     
-    int64_t size() const { return pool[root].size(); }
+    std::int64_t size() const { return pool[root].size(); }
     iterator_type begin() const { return iterator_type(0, this); }
     iterator_type end() const { return iterator_type(size(), this); }
     
@@ -93,15 +95,15 @@ public:
     
     std::pair<binary_tree_set, std::int64_t>
     erase(const key_type& key) const requires (is_persistent) {
-        auto it_l = lower_bound(key).get_idx();
-        auto it_r = upper_bound(key).get_idx();
+        auto it_l = lower_bound_impl(root, key);
+        auto it_r = upper_bound_impl(root, key);
         return erase_index(it_l, it_r);
     }
     
     std::int64_t
     erase(const key_type& key) requires (!is_persistent) {
-        auto it_l = lower_bound(key).get_idx();
-        auto it_r = upper_bound(key).get_idx();
+        auto it_l = lower_bound_impl(root, key);
+        auto it_r = upper_bound_impl(root, key);
         return erase_index(it_l, it_r);
     }
     
@@ -119,7 +121,7 @@ public:
     }
     
     const key_type& get(std::int64_t idx) const {
-        assert(idx < size());
+        assert(0 <= idx && idx < size());
         return pool[tree_type::get(root, idx)].key;
     }
     
@@ -155,7 +157,7 @@ public:
 
 private:
     int64_t lower_bound_impl(node_ptr_type tree, const key_type& key) const {
-		if(tree == 0) return 0;
+		if(tree == nil) return nil;
 		
 		if(pool[tree].key < key) 
 			return pool[pool[tree].left].size() + lower_bound_impl(pool[tree].right, key) + 1;
@@ -164,7 +166,7 @@ private:
 	}
 
     int64_t upper_bound_impl(node_ptr_type tree, const key_type& key) const {
-        if(tree == 0) return 0;
+        if(tree == nil) return nil;
         
         // tree->key <= key と同値
         if(!(key < pool[tree].key))

@@ -13,7 +13,7 @@ template <binary_tree_node_concept Node, class Allocator>
 class basic_avl_tree {
 public:
     using node_type = Node;
-    using node_ptr_type = std::int64_t;
+    using node_ptr_type = node_type::node_ptr_type;
     using key_type = node_type::key_type;
     using allocator_type = Allocator;
     inline static allocator_type pool;

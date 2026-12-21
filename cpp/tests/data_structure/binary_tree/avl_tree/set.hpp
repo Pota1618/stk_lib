@@ -1,6 +1,5 @@
 #pragma once
 
-#include "stk/data_structure/binary_tree/tree/avl_tree_nodes.hpp"
 #include "stk/data_structure/binary_tree/tree/avl_tree.hpp"
 #include "stk/data_structure/binary_tree/binary_tree_set.hpp"
 
@@ -47,6 +46,7 @@ void avl_tree_set_test() {
             for(int i = 0; i < 100; ++i) st.emplace(gen(rng));
             test_func(st, 123);
         }
+        std::cout << "OK : avl tree foldable set test\n";
 	}
     
     // foldable multiset
@@ -75,9 +75,8 @@ void avl_tree_set_test() {
             for(int i = 0; i < 100; ++i) st.emplace(gen(rng));
             test_func(st, 123);
         }
+        std::cout << "OK : avl tree foldable multiset test\n";
 	}
-    
-    std::cout << "OK : avl tree set test\n";
 }
 
 } // namespace stk::test

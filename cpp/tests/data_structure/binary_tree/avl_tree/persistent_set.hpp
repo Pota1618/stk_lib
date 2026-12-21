@@ -1,6 +1,5 @@
 #pragma once
 
-#include "stk/data_structure/binary_tree/tree/avl_tree_nodes.hpp"
 #include "stk/data_structure/binary_tree/tree/avl_tree.hpp"
 #include "stk/data_structure/binary_tree/binary_tree_set.hpp"
 

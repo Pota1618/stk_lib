@@ -41,7 +41,7 @@ duplicate_node を手動で行っていた部分が、pool.writeble(node_ptr) �
   - [x] おそらくすべての実装
   - [ ] reversible ノード
 - RBST
-  - [ ] なにもできてない
+  - [x] すべての配列、集合のテストをパス
 - 赤黒木
   - [ ] なにもできてない
 - データ構造
@@ -50,14 +50,16 @@ duplicate_node を手動で行っていた部分が、pool.writeble(node_ptr) �
   - [ ] 連想配列
 - その他
   - [ ] ref count allocator
+  - [ ] より良いテスト実行環境
 
+今あるテストはすべてパス。ただしひとつにするにはファイルサイズが大きすぎるらしく、実行するには今のところ個別にオンオフするしかない。
 ```cpp
-// #include "tests/data_structure/binary_tree/randomized_tree/array.hpp"
-// #include "tests/data_structure/binary_tree/randomized_tree/lazy_array.hpp"
-// #include "tests/data_structure/binary_tree/randomized_tree/persistent_array.hpp"
-// #include "tests/data_structure/binary_tree/randomized_tree/persistent_lazy_array.hpp"
-// #include "tests/data_structure/binary_tree/randomized_tree/set.hpp"
-// #include "tests/data_structure/binary_tree/randomized_tree/persistent_set.hpp"
+#include "tests/data_structure/binary_tree/randomized_tree/array.hpp"
+#include "tests/data_structure/binary_tree/randomized_tree/lazy_array.hpp"
+#include "tests/data_structure/binary_tree/randomized_tree/persistent_array.hpp"
+#include "tests/data_structure/binary_tree/randomized_tree/persistent_lazy_array.hpp"
+#include "tests/data_structure/binary_tree/randomized_tree/set.hpp"
+#include "tests/data_structure/binary_tree/randomized_tree/persistent_set.hpp"
 
 #include "tests/data_structure/binary_tree/avl_tree/array.hpp"
 #include "tests/data_structure/binary_tree/avl_tree/lazy_array.hpp"
@@ -67,12 +69,12 @@ duplicate_node を手動で行っていた部分が、pool.writeble(node_ptr) �
 #include "tests/data_structure/binary_tree/avl_tree/persistent_set.hpp"
 
 int main() {
-    // stk::test::randomized_tree_array_test();
-    // stk::test::randomized_tree_lazy_array_test();
-    // stk::test::randomized_tree_persistent_array_test();
-    // stk::test::randomized_tree_persistent_lazy_array_test();
-    // stk::test::randomized_tree_set_test();
-    // stk::test::randomized_tree_persistent_set_test();
+    stk::test::randomized_tree_array_test();
+    stk::test::randomized_tree_lazy_array_test();
+    stk::test::randomized_tree_persistent_array_test();
+    stk::test::randomized_tree_persistent_lazy_array_test();
+    stk::test::randomized_tree_set_test();
+    stk::test::randomized_tree_persistent_set_test();
     
     stk::test::avl_tree_array_test();
     stk::test::avl_tree_lazy_array_test();

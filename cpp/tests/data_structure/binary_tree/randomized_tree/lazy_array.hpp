@@ -1,6 +1,6 @@
 #pragma once
 
-#include "stk/data_structure/binary_tree/array/lazy_binary_tree_array.hpp"
+#include "stk/data_structure/binary_tree/binary_tree_array.hpp"
 #include "stk/data_structure/binary_tree/tree/randomized_tree.hpp"
 
 #include "tests/data_structure/test_random_operations.hpp"
@@ -23,7 +23,7 @@ void randomized_tree_lazy_array_test() {
 	{
 		using map_monoid_type = stk::range_affine_range_sum<stk::modint998244353>;
 		using tree_type = stk::lazy_randomized_tree<map_monoid_type>;
-		using array_type = stk::lazy_binary_tree_array<tree_type>;
+		using array_type = stk::binary_tree_array<tree_type>;
 		
 		using key_type = map_monoid_type::data_monoid::value_type;
 		using naive_type = st::naive_array<key_type>;
@@ -49,13 +49,14 @@ void randomized_tree_lazy_array_test() {
             for(int i = 0; i < 1000; ++i) vec.emplace_back(gen(rng));
             test_func(vec, 1234);
         }
+		std::cout << "OK : randomized tree lazy array test\n";
 	}
 	
 	// reversible lazy array
 	{
 		using map_monoid_type = stk::range_set_range_composite<stk::modint998244353>;
 		using tree_type = stk::reversible_lazy_randomized_tree<map_monoid_type>;
-		using array_type = stk::lazy_binary_tree_array<tree_type>;
+		using array_type = stk::binary_tree_array<tree_type>;
 		
 		using key_type = map_monoid_type::data_monoid::value_type;
 		using naive_type = st::naive_array<key_type>;
@@ -82,9 +83,8 @@ void randomized_tree_lazy_array_test() {
             for(int i = 0; i < 1000; ++i) vec.emplace_back(gen(rng));
             test_func(vec, 1234);
         }
+		std::cout << "OK : randomized tree reversible lazy array test\n";
 	}
-    
-    std::cout << "OK : randomized tree lazy array test\n";
 }
 
 } // namespace stk::test
