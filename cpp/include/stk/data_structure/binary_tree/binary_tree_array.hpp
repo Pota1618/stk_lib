@@ -197,8 +197,23 @@ public:
         return basic_binary_tree_array(tr);
     }
     
+    // [l, r) を削除して arr を挿入
+    basic_binary_tree_array replace(std::int64_t l, std::int64_t r, basic_binary_tree_array arr) const
+    requires (is_persistent) {
+        auto [a, bc] = tree_type::split(pool.clone(root), l);
+        auto [b, c] = tree_type::split(bc, r - l);
+
+        pool.free(b);
+
+        auto m = std::exchange(arr.root, 0);
+
+        return basic_binary_tree_array(
+            tree_type::merge(tree_type::merge(a, m), c)
+        );
+    }
+    
     // l に配列 arr を挿入
-    basic_binary_tree_array insert(std::int64_t l, const basic_binary_tree_array& arr)
+    basic_binary_tree_array insert(std::int64_t l, basic_binary_tree_array arr)
     requires (is_persistent) {
         assert(0 <= l && l <= size());
         auto [orig_l, orig_r] = tree_type::split(pool.clone(root), l);
