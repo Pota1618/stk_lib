@@ -179,6 +179,10 @@ private:
         prepare<true, true>(t);
         auto l = pool[t].left;
         auto r = pool[t].right;
+        
+        // pool[t].left = nil;
+        // pool[t].right = nil;
+    
         if (r == nil) {
             // t 自身が最大要素。左子 t->left がそのまま残りの木になる
             // 右は空なので代入の必要なし

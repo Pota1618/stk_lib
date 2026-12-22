@@ -27,6 +27,10 @@ public:
         return ptr;
     }
     
+    inline ptr_type retain(ptr_type ptr) {
+        return ptr;
+    }
+    
     inline void free(ptr_type) {} 
     
     inline ptr_type writable(ptr_type ptr) {
@@ -39,6 +43,88 @@ public:
     
     inline node_type& operator[](ptr_type ptr) { return nodes[ptr]; }
     inline const node_type& operator[](ptr_type ptr) const { return nodes[ptr]; }
+};
+
+// 永続, 参照カウント方式
+template <class Node>
+struct reference_counting_allocator {
+public:
+    using ptr_type = std::int64_t;
+    using node_type = Node;
+    using count_type = std::uint32_t;
+
+    std::vector<node_type> nodes;
+    std::vector<count_type> refs;
+
+private:
+    ptr_type head = 0;
+
+public:
+    reference_counting_allocator()
+        : nodes(1), refs(1, 0) {}
+
+    inline ptr_type allocate(const node_type& x) {
+        ptr_type ptr;
+
+        if (head == 0) {
+            ptr = ptr_type(nodes.size());
+            nodes.emplace_back(x);
+            refs.emplace_back(1);
+        } else {
+            ptr = head;
+            head = nodes[ptr].left;
+
+            nodes[ptr] = x;
+            refs[ptr] = 1;
+        }
+
+        retain(nodes[ptr].left);
+        retain(nodes[ptr].right);
+
+        return ptr;
+    }
+
+    inline ptr_type retain(ptr_type ptr) {
+        if (ptr != 0) ++refs[ptr];
+        return ptr;
+    }
+
+    inline void free(ptr_type ptr) {
+        if (ptr == 0) return;
+
+        assert(refs[ptr] > 0);
+        if (--refs[ptr] != 0) return;
+
+        ptr_type l = nodes[ptr].left;
+        ptr_type r = nodes[ptr].right;
+
+        // Intrusive Free List
+        nodes[ptr].left = head;
+        head = ptr;
+
+        free(l);
+        free(r);
+    }
+
+    inline ptr_type writable(ptr_type ptr) {
+        if (ptr == 0 || refs[ptr] == 1) return ptr;
+
+        ptr_type res = clone(ptr);
+        --refs[ptr];
+        return res;
+    }
+
+    inline ptr_type clone(ptr_type ptr) {
+        return ptr == 0 ? ptr : allocate(nodes[ptr]);
+    }
+
+    inline node_type& operator[](ptr_type ptr) {
+        return nodes[ptr];
+    }
+
+    inline const node_type& operator[](ptr_type ptr) const {
+        return nodes[ptr];
+    }
 };
 
 // 非永続
@@ -72,11 +158,19 @@ public:
         return res;
     }
     
+    inline ptr_type retain(ptr_type ptr) {
+        return ptr;
+    }
+    
     inline void free(ptr_type ptr) {
         if(ptr != 0) free_address.emplace_back(ptr);
     }
     
     inline ptr_type writable(ptr_type ptr) {
+        return ptr;
+    }
+    
+    inline ptr_type clone(ptr_type ptr) {
         return ptr;
     }
     

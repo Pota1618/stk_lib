@@ -102,7 +102,7 @@ struct reversible_lazy_randomized_tree_node : lazy_randomized_tree_node<MM> {
 	constexpr reversible_lazy_randomized_tree_node() requires (is_key_monoid_commutative) : 
 		base_type(), rev(false) {}
 	explicit reversible_lazy_randomized_tree_node(const key_type& x) requires (is_key_monoid_commutative) : 
-		base_type(x), rev(false), prod_rev(x) {}
+		base_type(x), rev(false) {}
 	
 	void propagate(node_type& left, node_type& right) {
 		if(left.size() != 0) left.map(this->lazy, rev);
