@@ -80,9 +80,9 @@ struct lazy_randomized_tree_node : public foldable_randomized_tree_node<typename
 };
 
 template <map_monoid_concept MM>
-struct reversible_randomized_tree_node : lazy_randomized_tree_node<MM> {
+struct reversible_lazy_randomized_tree_node : lazy_randomized_tree_node<MM> {
 	using base_type = lazy_randomized_tree_node<MM>;
-	using node_type = reversible_randomized_tree_node;
+	using node_type = reversible_lazy_randomized_tree_node;
 	using node_ptr_type = std::int64_t;
 	using key_monoid = MM::data_monoid;
 	using lazy_monoid = MM::lazy_monoid;
@@ -94,14 +94,14 @@ struct reversible_randomized_tree_node : lazy_randomized_tree_node<MM> {
 	[[no_unique_address]]
 	stk::internal::conditional_member_t<!commutative_concept<key_monoid>, key_type> prod_rev;
 	
-	constexpr reversible_randomized_tree_node() requires (!is_key_monoid_commutative) : 
+	constexpr reversible_lazy_randomized_tree_node() requires (!is_key_monoid_commutative) : 
 		base_type(), rev(false), prod_rev(key_monoid::e()) {}
-	explicit reversible_randomized_tree_node(const key_type& x) requires (!is_key_monoid_commutative) : 
+	explicit reversible_lazy_randomized_tree_node(const key_type& x) requires (!is_key_monoid_commutative) : 
 		base_type(x), rev(false), prod_rev(x) {}
 		
-	constexpr reversible_randomized_tree_node() requires (is_key_monoid_commutative) : 
+	constexpr reversible_lazy_randomized_tree_node() requires (is_key_monoid_commutative) : 
 		base_type(), rev(false) {}
-	explicit reversible_randomized_tree_node(const key_type& x) requires (is_key_monoid_commutative) : 
+	explicit reversible_lazy_randomized_tree_node(const key_type& x) requires (is_key_monoid_commutative) : 
 		base_type(x), rev(false), prod_rev(x) {}
 	
 	void propagate(node_type& left, node_type& right) {

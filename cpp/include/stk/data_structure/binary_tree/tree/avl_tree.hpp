@@ -232,6 +232,12 @@ using lazy_avl_tree = basic_avl_tree<
     internal::unique_allocator<lazy_avl_tree_node<MM>>
 >;
 
+template <map_monoid_concept MM>
+using reversible_lazy_avl_tree = basic_avl_tree<
+    reversible_lazy_avl_tree_node<MM>,
+    internal::unique_allocator<reversible_lazy_avl_tree_node<MM>>
+>;
+
 template <class T>
 using persistent_avl_tree = basic_avl_tree<
     avl_tree_node<T>, 
@@ -248,6 +254,12 @@ template <map_monoid_concept MM>
 using persistent_lazy_avl_tree = basic_avl_tree<
     lazy_avl_tree_node<MM>,
     internal::monotonic_allocator<lazy_avl_tree_node<MM>>
+>;
+
+template <map_monoid_concept MM>
+using persistent_reversible_lazy_avl_tree = basic_avl_tree<
+    reversible_lazy_avl_tree_node<MM>,
+    internal::monotonic_allocator<reversible_lazy_avl_tree_node<MM>>
 >;
 
 } // namespace stk

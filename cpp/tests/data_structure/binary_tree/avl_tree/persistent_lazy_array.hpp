@@ -58,28 +58,32 @@ void avl_tree_persistent_lazy_array_test() {
         }
 		std::cout << "OK : avl tree persistent lazy array test\n";
 	}
-	/*
+	
 	// foldable array
 	{
-		using monoid_type = stk::affine_monoid<stk::modint998244353>;
-		using tree_type = stk::foldable_avl_tree<monoid_type>;
+		using map_monoid_type = stk::range_set_range_composite<stk::modint998244353>;
+		using tree_type = stk::persistent_reversible_lazy_avl_tree<map_monoid_type>;
 		using array_type = stk::binary_tree_array<tree_type>;
 		
-		using key_type = monoid_type::value_type;
+		using key_type = map_monoid_type::data_monoid::value_type;
 		using naive_type = st::naive_array<key_type>;
 		
+		using lazy_type = map_monoid_type::lazy_monoid::value_type;
 		using query_type = stk::test::variant_query<
-			st::query_insert<key_type, false>, 
-			st::query_erase<false>,
-			st::query_set<key_type, false>, 
-			st::query_get,
-			st::query_prod
+			stk::test::persistent_query<st::query_insert<key_type, true>>,
+			stk::test::persistent_query<st::query_erase<true>>,
+			stk::test::persistent_query<st::query_get>,
+			stk::test::persistent_query<st::query_set<key_type, true>>,
+			stk::test::persistent_query<st::query_prod>,
+			stk::test::persistent_query<st::query_apply<lazy_type, true>>,
+			stk::test::persistent_query<st::query_reverse<true>>,
+			st::query_split
 		>;
 		
-		using context_type = st::foldable_array_context<monoid_type>;
-		using state_type = st::array_state;
+		using context_type = st::lazy_array_context<map_monoid_type>;
+		using state_type = st::persistent_array_state<array_type, naive_type>;
 		
-		const auto test_func = stk::test::test_random_operations<array_type, naive_type, query_type, context_type, state_type>;
+		const auto test_func = stk::test::test_random_persistent_operations<array_type, naive_type, query_type, context_type, state_type>;
 		test_func({}, 123);
         {
             std::vector<key_type> vec;
@@ -87,8 +91,8 @@ void avl_tree_persistent_lazy_array_test() {
             for(int i = 0; i < 1000; ++i) vec.emplace_back(gen(rng));
             test_func(vec, 1234);
         }
+		std::cout << "OK : avl tree persistent reversible lazy array test\n";
 	}
-    /**/
 }
 
 } // namespace stk::test

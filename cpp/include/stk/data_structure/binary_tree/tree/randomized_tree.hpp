@@ -5,6 +5,8 @@
 #include <cstdint>
 
 #include "randomized_tree_nodes.hpp"
+#include "../internal/storage.hpp"
+#include "../internal/binary_tree_concepts.hpp"
 
 namespace stk {
 
@@ -141,8 +143,8 @@ using lazy_randomized_tree = basic_randomized_tree<
 
 template <map_monoid_concept MM>
 using reversible_lazy_randomized_tree = basic_randomized_tree<
-	reversible_randomized_tree_node<MM>,
-	internal::unique_allocator<reversible_randomized_tree_node<MM>>
+	reversible_lazy_randomized_tree_node<MM>,
+	internal::unique_allocator<reversible_lazy_randomized_tree_node<MM>>
 >;
 
 template <class T>
@@ -165,8 +167,8 @@ using persistent_lazy_randomized_tree = basic_randomized_tree<
 
 template <map_monoid_concept MM>
 using persistent_reversible_lazy_randomized_tree = basic_randomized_tree<
-	reversible_randomized_tree_node<MM>,
-	internal::monotonic_allocator<reversible_randomized_tree_node<MM>>
+	reversible_lazy_randomized_tree_node<MM>,
+	internal::monotonic_allocator<reversible_lazy_randomized_tree_node<MM>>
 >;
 
 } // namespace stk

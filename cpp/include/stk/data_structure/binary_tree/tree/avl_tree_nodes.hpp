@@ -110,4 +110,63 @@ struct lazy_avl_tree_node {
 	}
 };
 
+template <map_monoid_concept MM>
+struct reversible_lazy_avl_tree_node : lazy_avl_tree_node<MM> {
+	using base_type = lazy_avl_tree_node<MM>;
+	using node_type = reversible_lazy_avl_tree_node;
+	using node_ptr_type = std::int64_t;
+	using key_monoid = MM::data_monoid;
+	using lazy_monoid = MM::lazy_monoid;
+	using key_type = MM::data_monoid::value_type;
+	using lazy_type = MM::lazy_monoid::value_type;
+	static constexpr bool is_key_monoid_commutative = commutative_concept<key_monoid>;
+	
+	bool rev;
+	[[no_unique_address]]
+	stk::internal::conditional_member_t<!commutative_concept<key_monoid>, key_type> prod_rev;
+	
+	constexpr reversible_lazy_avl_tree_node() requires (!is_key_monoid_commutative) : 
+		base_type(), rev(false), prod_rev(key_monoid::e()) {}
+	explicit reversible_lazy_avl_tree_node(const key_type& x) requires (!is_key_monoid_commutative) : 
+		base_type(x), rev(false), prod_rev(x) {}
+		
+	constexpr reversible_lazy_avl_tree_node() requires (is_key_monoid_commutative) : 
+		base_type(), rev(false) {}
+	explicit reversible_lazy_avl_tree_node(const key_type& x) requires (is_key_monoid_commutative) : 
+		base_type(x), rev(false), prod_rev(x) {}
+	
+	void propagate(node_type& left, node_type& right) {
+		if(left.size() != 0) left.map(this->lazy, rev);
+		if(right.size() != 0) right.map(this->lazy, rev);
+		this->lazy = MM::lazy_monoid::e();
+		rev = false;
+	}
+	
+	void map(const lazy_type& f, bool flip) {
+		this->key = MM::mapping(f, this->key);
+		this->prod = MM::mapping(MM::power(f, base_type::size()), this->prod);
+		if constexpr (!is_key_monoid_commutative)
+			prod_rev = MM::mapping(MM::power(f, base_type::size()), prod_rev);
+		if(flip) {
+			std::swap(this->left, this->right);
+			if constexpr (!is_key_monoid_commutative) std::swap(this->prod, prod_rev);
+		}
+		this->lazy = MM::lazy_monoid::op(f, this->lazy);
+		rev = flip != rev;
+	}
+	
+	void update(const node_type& left, const node_type& right) {
+		base_type::update(left, right);
+		
+		if constexpr (!is_key_monoid_commutative) {
+			prod_rev = key_monoid::op(
+					left.prod_rev, key_monoid::op(
+					this->key,
+					right.prod_rev
+				)
+			);
+		}
+	}
+};
+
 } // namespace stk

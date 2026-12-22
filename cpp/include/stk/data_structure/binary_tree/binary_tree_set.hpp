@@ -19,6 +19,7 @@ public:
     
     // unique allocator でなければパスコピーが行われる
     static constexpr bool is_persistent = !std::same_as<typename tree_type::allocator_type, internal::unique_allocator<node_type>>;
+    static constexpr bool is_foldable = foldable_binary_tree_concept<tree_type>;
 private:
     friend class internal::binary_tree_root_access;
     node_ptr_type root;
@@ -29,7 +30,6 @@ public:
 private:
     explicit binary_tree_set(node_ptr_type new_root) requires (is_persistent) : root(new_root) {}
 public:
-    explicit binary_tree_set(const binary_tree_set& other) : root(other.root) {}
     explicit binary_tree_set(const std::set<key_type>& st) : root(nil) {
         // TODO : implement O(N) build method
         int64_t i = 0;
@@ -127,29 +127,29 @@ public:
     
     // key をモノイドとしたときの l 以上 r 以下の要素すべての積
     key_type prod(const key_type& lx, const key_type& rx) const
-    requires (foldable_binary_tree_concept<tree_type> && is_persistent) {
+    requires (is_foldable && is_persistent) {
+        internal::allocator_rollback rollback(pool);
+        
         int64_t l = lower_bound_impl(root, lx);
         int64_t r = lower_bound_impl(root, rx);
-        
         return prod_index(l, r);
     }
     
     key_type prod(const key_type& lx, const key_type& rx) 
-    requires (foldable_binary_tree_concept<tree_type> && !is_persistent) {
+    requires (is_foldable && !is_persistent) {
         int64_t l = lower_bound_impl(root, lx);
         int64_t r = lower_bound_impl(root, rx);
-        
         return prod_index(l, r);
     }
     
     key_type prod_index(std::int64_t l, std::int64_t r) const 
-    requires (foldable_binary_tree_concept<tree_type> && is_persistent)  {
+    requires (is_foldable && is_persistent)  {
         internal::allocator_rollback rollback(pool);
         return prod_index_impl(l, r).second;
     }
     
     key_type prod_index(std::int64_t l, std::int64_t r) 
-    requires (foldable_binary_tree_concept<tree_type> && !is_persistent)  {
+    requires (is_foldable && !is_persistent)  {
         auto [new_root, res] = prod_index_impl(l, r);
         root = new_root;
         return res;
