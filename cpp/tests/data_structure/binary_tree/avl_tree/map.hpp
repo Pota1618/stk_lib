@@ -25,7 +25,7 @@ void avl_tree_map_test() {
 		using key_type = int;
 		using value_type = int;
 		using tree_type = stk::avl_tree<std::pair<const key_type, value_type>>;
-		using map_type = stk::binary_tree_map<tree_type>;
+		using map_type = stk::basic_binary_tree_map<tree_type>;
 		
 		using naive_type = st::naive_map<key_type, value_type>;
 		
@@ -59,7 +59,7 @@ void avl_tree_map_test() {
 		using key_type = int;
 		using value_type = int;
 		using tree_type = stk::persistent_avl_tree<std::pair<const key_type, value_type>>;
-		using map_type = stk::binary_tree_map<tree_type>;
+		using map_type = stk::basic_binary_tree_map<tree_type>;
 		
 		using naive_type = st::naive_map<key_type, value_type>;
 		

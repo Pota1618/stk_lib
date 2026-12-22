@@ -22,10 +22,12 @@ public:
     binary_tree_iterator(int64_t _idx, const DataStructure* _ptr) : idx(_idx), ptr(_ptr) {}
     bool operator==(const binary_tree_iterator& other) const { return idx == other.idx && ptr == other.ptr; }
     bool operator!=(const binary_tree_iterator& other) const { return !(*this==other); }
-    void operator++() { assert(idx < node_type::size(get_root(*ptr))); ++idx; }
+    void operator++() { assert(idx < get_pool(*ptr)[get_root(*ptr)].size()); ++idx; }
     void operator--() { assert(0 < idx); --idx; }
     // ここが参照を返すのが唯一の違い
-    node_type::key_type& operator*() { return ptr->get(idx); }
+    node_type::key_type& operator*() {
+        return get_pool(*ptr)[tree_type::get(get_root(*ptr), idx)].key;
+    }
     const node_type::key_type& operator*() const { return ptr->get(idx); }
     
     std::int64_t get_idx() const { return idx; }

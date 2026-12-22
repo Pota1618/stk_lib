@@ -15,7 +15,7 @@ void test_binary_tree_set() {
     using namespace std;
     
     using T = int;
-    using Set = stk::binary_tree_set<stk::randomized_tree<T>, true>;
+    using Set = stk::basic_binary_tree_set<stk::randomized_tree<T>, true>;
     using Iterator = stk::const_binary_tree_iterator<Set>;
     
     Set st;
@@ -95,7 +95,7 @@ void test_persistent_binary_tree_set() {
     using namespace std;
     
     using T = int;
-    using Set = stk::binary_tree_set<stk::persistent_randomized_tree<T>>;
+    using Set = stk::basic_binary_tree_set<stk::persistent_randomized_tree<T>>;
     using Iterator = stk::const_binary_tree_iterator<Set>;
     
     vector<Set> st(1);

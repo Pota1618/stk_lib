@@ -26,7 +26,7 @@ void avl_tree_persistent_array_test() {
 	{
 		using key_type = int;
 		using tree_type = stk::persistent_avl_tree<key_type>;
-		using array_type = stk::binary_tree_array<tree_type>;
+		using array_type = stk::basic_binary_tree_array<tree_type>;
 		
 		using naive_type = st::naive_array<key_type>;
 		
@@ -56,7 +56,7 @@ void avl_tree_persistent_array_test() {
 	{
 		using monoid_type = stk::affine_monoid<stk::modint998244353>;
 		using tree_type = stk::persistent_foldable_avl_tree<monoid_type>;
-		using array_type = stk::binary_tree_array<tree_type>;
+		using array_type = stk::basic_binary_tree_array<tree_type>;
 		
 		using key_type = monoid_type::value_type;
 		using naive_type = st::naive_array<key_type>;

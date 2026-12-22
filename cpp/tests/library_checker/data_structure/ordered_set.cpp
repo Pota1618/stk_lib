@@ -29,7 +29,7 @@ using namespace std;
 
 int main() {
     using Tree = stk::randomized_tree<int>;
-    using Set = stk::binary_tree_set<Tree>;
+    using Set = stk::basic_binary_tree_set<Tree>;
     
     int N, Q; cin >> N >> Q;
     

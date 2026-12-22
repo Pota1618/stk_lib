@@ -23,9 +23,9 @@ concept reversible_binary_tree_node_concept = binary_tree_node_concept<Node> &&
 requires (Node node) { 
 	requires std::same_as<decltype(node.rev), bool>;
 	{ Node::is_key_monoid_commutative } -> std::convertible_to<bool>;
-	requires ( 
-		Node::is_key_monoid_commutative != 
-		requires (Node node) { node.prod_rev; }
+	requires (
+		Node::is_key_monoid_commutative !=
+		std::same_as<decltype(Node::prod_rev), typename Node::key_type>
 	);
 };
 

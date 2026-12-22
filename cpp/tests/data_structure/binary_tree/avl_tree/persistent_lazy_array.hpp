@@ -27,7 +27,7 @@ void avl_tree_persistent_lazy_array_test() {
 		using key_type = map_monoid_type::data_monoid::value_type;
 		using lazy_type = map_monoid_type::lazy_monoid::value_type;
 		using tree_type = stk::persistent_lazy_avl_tree<map_monoid_type>;
-		using array_type = stk::binary_tree_array<tree_type>;
+		using array_type = stk::basic_binary_tree_array<tree_type>;
 		
 		using naive_type = st::naive_array<key_type>;
 		
@@ -59,11 +59,11 @@ void avl_tree_persistent_lazy_array_test() {
 		std::cout << "OK : avl tree persistent lazy array test\n";
 	}
 	
-	// foldable array
+	// reversible array
 	{
 		using map_monoid_type = stk::range_set_range_composite<stk::modint998244353>;
 		using tree_type = stk::persistent_reversible_lazy_avl_tree<map_monoid_type>;
-		using array_type = stk::binary_tree_array<tree_type>;
+		using array_type = stk::basic_binary_tree_array<tree_type>;
 		
 		using key_type = map_monoid_type::data_monoid::value_type;
 		using naive_type = st::naive_array<key_type>;

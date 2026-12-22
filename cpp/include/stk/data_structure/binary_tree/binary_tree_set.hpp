@@ -10,7 +10,7 @@
 namespace stk {
 
 template <binary_tree_concept Tree, bool AllowMulti = false>
-class binary_tree_set {
+class basic_binary_tree_set {
 public:
 	// unique allocator でなければパスコピーが行われる
     static constexpr bool is_persistent = !std::same_as<
@@ -23,7 +23,7 @@ public:
     using node_type = tree_type::node_type;
     using key_type = node_type::key_type;
     using node_ptr_type = tree_type::node_ptr_type;
-    using iterator_type = const_binary_tree_iterator<binary_tree_set>;
+    using iterator_type = const_binary_tree_iterator<basic_binary_tree_set>;
     
 private:
     friend class internal::binary_tree_root_access;
@@ -31,11 +31,11 @@ private:
     inline static constexpr auto& pool = tree_type::pool;
     inline static constexpr node_ptr_type nil = 0;
 public:
-    binary_tree_set() : root(nil) {}
+    basic_binary_tree_set() : root(nil) {}
 private:
-    explicit binary_tree_set(node_ptr_type new_root) requires (is_persistent) : root(new_root) {}
+    explicit basic_binary_tree_set(node_ptr_type new_root) requires (is_persistent) : root(new_root) {}
 public:
-    explicit binary_tree_set(const std::set<key_type>& st) : root(nil) {
+    explicit basic_binary_tree_set(const std::set<key_type>& st) : root(nil) {
         // TODO : implement O(N) build method
         int64_t i = 0;
         for(const auto& x : st) {
@@ -43,7 +43,7 @@ public:
             ++i;
         }
     }
-    explicit binary_tree_set(const std::multiset<key_type>& st) : root(nil) {
+    explicit basic_binary_tree_set(const std::multiset<key_type>& st) : root(nil) {
         // TODO : implement O(N) build method
         int64_t i = 0;
         for(const auto& x : st) {
@@ -51,7 +51,7 @@ public:
             ++i;
         }
     }
-    ~binary_tree_set() { pool.free(root); }
+    ~basic_binary_tree_set() { pool.free(root); }
     
     std::int64_t size() const { return pool[root].size(); }
     iterator_type begin() const { return iterator_type(0, this); }
@@ -67,11 +67,11 @@ public:
 		return idx == size() ? end() : iterator_type(idx, this);
 	}
     
-    std::pair<binary_tree_set, bool>
+    std::pair<basic_binary_tree_set, bool>
     insert(const key_type& key) const requires (!AllowMulti && is_persistent) {
         iterator_type it = lower_bound(key);
         auto [new_root, inserted] = insert_impl(it, key);
-        return std::make_pair(binary_tree_set(new_root), inserted);
+        return std::make_pair(basic_binary_tree_set(new_root), inserted);
     }
     
     std::pair<iterator_type, bool>
@@ -83,11 +83,11 @@ public:
     }
     
     // multiset insert
-    binary_tree_set
+    basic_binary_tree_set
     insert(const key_type& key) const requires (AllowMulti && is_persistent) {
         iterator_type res = upper_bound(key);
         node_ptr_type ptr = pool.allocate(node_type(key));
-        return binary_tree_set(tree_type::insert(pool.writable(root), res.get_idx(), ptr));
+        return basic_binary_tree_set(tree_type::insert(pool.writable(root), res.get_idx(), ptr));
     }
     
     // multiset insert
@@ -99,7 +99,7 @@ public:
         return res;
     }
     
-    std::pair<binary_tree_set, std::int64_t>
+    std::pair<basic_binary_tree_set, std::int64_t>
     erase(const key_type& key) const requires (is_persistent) {
         auto it_l = lower_bound_impl(root, key);
         auto it_r = upper_bound_impl(root, key);
@@ -115,7 +115,7 @@ public:
     }
     
     // lx <= key < rx を削除
-    std::pair<binary_tree_set, std::int64_t>
+    std::pair<basic_binary_tree_set, std::int64_t>
     erase(const key_type& lx, const key_type& rx) const requires (is_persistent) {
         auto it_l = lower_bound_impl(root, lx);
         auto it_r = lower_bound_impl(root, rx);
@@ -131,10 +131,10 @@ public:
     }
     
     // [l, r) 番目までの要素を削除
-    std::pair<binary_tree_set, std::int64_t>
+    std::pair<basic_binary_tree_set, std::int64_t>
     erase_index(std::int64_t l, std::int64_t r) const requires (is_persistent) {
         auto [new_root, cnt] = erase_index_impl(l, r);
-        return std::make_pair(binary_tree_set(new_root), cnt);
+        return std::make_pair(basic_binary_tree_set(new_root), cnt);
     }
     
     // [l, r) 番目までの要素を削除
@@ -265,6 +265,6 @@ private:
 };
     
 template <binary_tree_concept Tree>
-using binary_tree_multiset = binary_tree_set<Tree, true>;
+using binary_tree_multiset = basic_binary_tree_set<Tree, true>;
 
 } // namespace stk

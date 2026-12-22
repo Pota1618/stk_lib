@@ -24,7 +24,7 @@ void randomized_tree_lazy_array_test() {
 	{
 		using map_monoid_type = stk::range_affine_range_sum<stk::modint998244353>;
 		using tree_type = stk::lazy_randomized_tree<map_monoid_type>;
-		using array_type = stk::binary_tree_array<tree_type>;
+		using array_type = stk::basic_binary_tree_array<tree_type>;
 		
 		using key_type = map_monoid_type::data_monoid::value_type;
 		using naive_type = st::naive_array<key_type>;
@@ -57,7 +57,7 @@ void randomized_tree_lazy_array_test() {
 	{
 		using map_monoid_type = stk::range_set_range_composite<stk::modint998244353>;
 		using tree_type = stk::reversible_lazy_randomized_tree<map_monoid_type>;
-		using array_type = stk::binary_tree_array<tree_type>;
+		using array_type = stk::basic_binary_tree_array<tree_type>;
 		
 		using key_type = map_monoid_type::data_monoid::value_type;
 		using naive_type = st::naive_array<key_type>;

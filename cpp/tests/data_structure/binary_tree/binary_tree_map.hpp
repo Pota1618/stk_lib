@@ -12,7 +12,7 @@ void test_binary_tree_map() {
     using Pair = std::pair<const Key, Value>;
     using Tree = stk::randomized_tree<Pair>;
     
-    stk::binary_tree_map<Tree> mp;
+    stk::basic_binary_tree_map<Tree> mp;
     
     mp.insert({"seven", 7});
     mp.insert({"three", 3});

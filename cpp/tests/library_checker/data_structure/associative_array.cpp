@@ -24,7 +24,7 @@ int main() {
     using Pair = std::pair<const Key, Value>;
     using Tree = stk::avl_tree<Pair>;
     
-    stk::binary_tree_map<Tree> mp;
+    stk::basic_binary_tree_map<Tree> mp;
     
     int Q; cin >> Q;
     while(Q--) {

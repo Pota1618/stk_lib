@@ -123,7 +123,7 @@ struct reversible_lazy_avl_tree_node : lazy_avl_tree_node<MM> {
 	
 	bool rev;
 	[[no_unique_address]]
-	stk::internal::conditional_member_t<!commutative_concept<key_monoid>, key_type> prod_rev;
+	stk::internal::conditional_member_t<!is_key_monoid_commutative, key_type> prod_rev;
 	
 	constexpr reversible_lazy_avl_tree_node() requires (!is_key_monoid_commutative) : 
 		base_type(), rev(false), prod_rev(key_monoid::e()) {}
@@ -133,7 +133,7 @@ struct reversible_lazy_avl_tree_node : lazy_avl_tree_node<MM> {
 	constexpr reversible_lazy_avl_tree_node() requires (is_key_monoid_commutative) : 
 		base_type(), rev(false) {}
 	explicit reversible_lazy_avl_tree_node(const key_type& x) requires (is_key_monoid_commutative) : 
-		base_type(x), rev(false), prod_rev(x) {}
+		base_type(x), rev(false) {}
 	
 	void propagate(node_type& left, node_type& right) {
 		if(left.size() != 0) left.map(this->lazy, rev);

@@ -25,7 +25,7 @@ void randomized_tree_persistent_set_test() {
 		using monoid_type = stk::add_monoid<int>;
         using key_type = monoid_type::value_type;
 		using tree_type = stk::persistent_foldable_randomized_tree<monoid_type>;
-		using set_type = stk::binary_tree_set<tree_type>;
+		using set_type = stk::basic_binary_tree_set<tree_type>;
         using naive_type = sts::naive_set<key_type>;
 		
         using query_type = stk::test::variant_query<
