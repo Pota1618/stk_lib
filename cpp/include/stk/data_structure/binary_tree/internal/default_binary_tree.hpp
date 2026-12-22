@@ -1,18 +1,18 @@
 #pragma once
 
-// #define STK_DEFAULT_TREE_RBST
-#define STK_DEFAULT_TREE_AVL
-// #define STK_DEFAULT_TREE_RED_BLACK
+// // #define STK_DEFAULT_TREE_RBST
+// #define STK_DEFAULT_TREE_AVL
+// // #define STK_DEFAULT_TREE_RED_BLACK
 
-#if defined(STK_DEFAULT_TREE_AVL)
-	#include "../tree/avl_tree.hpp"
-#elif defined(STK_DEFAULT_TREE_RBST)
-	#include "../tree/randomized_tree.hpp"
-#endif
+// #if defined(STK_DEFAULT_TREE_AVL)
+ 	#include "../tree/avl_tree.hpp"
+// #elif defined(STK_DEFAULT_TREE_RBST)
+// 	#include "../tree/randomized_tree.hpp"
+// #endif
 
 namespace stk::internal {
 
-#if defined(STK_DEFAULT_TREE_AVL)
+// #if defined(STK_DEFAULT_TREE_AVL)
 
 	// default binary tree nodes
 	template <class T>
@@ -31,12 +31,7 @@ namespace stk::internal {
 	template <binary_tree_node_concept Node, class Allocator>
 	using basic_default_tree = basic_avl_tree<Node, Allocator>;
 
-#elif defined(STK_DEFAULT_RBST)
-
-	template <class T>
-	using default_tree_node = randomized_tree_node<T>;
-
-#endif
+// #endif
 
 // default allocators
 template <binary_tree_node_concept Node>

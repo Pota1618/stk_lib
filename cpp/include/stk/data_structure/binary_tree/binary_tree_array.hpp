@@ -39,7 +39,10 @@ public:
     basic_binary_tree_array(const basic_binary_tree_array& other) 
     requires (is_persistent) : root(other.root) {}
     explicit basic_binary_tree_array(const std::vector<key_type>& vec) : root(nil) {
-        root = build(vec, 0, (int64_t)vec.size());
+        root = build(vec, 0, static_cast<int64_t>(vec.size()));
+    }
+    basic_binary_tree_array(std::initializer_list<key_type> init) : root(nil) {
+        root = build(init.begin(), 0, static_cast<int64_t>(init.size()));
     }
     ~basic_binary_tree_array() { pool.free(root); }
     
@@ -47,6 +50,7 @@ public:
         std::swap(root, other.root);
     }
     
+public:
     basic_binary_tree_array& operator=(basic_binary_tree_array other) {
         swap(other);
         return *this;
@@ -82,7 +86,7 @@ public:
     }
     
     // idx 番目の要素を削除
-    basic_binary_tree_array erase(int64_t idx)
+    basic_binary_tree_array erase(int64_t idx) const
     requires (is_persistent) {
         assert(0 <= idx && idx < size());
         return basic_binary_tree_array(tree_type::erase(pool.writable(root), idx));
@@ -93,6 +97,18 @@ public:
     requires (!is_persistent) {
         assert(0 <= idx && idx < size());
         root = tree_type::erase(root, idx);
+    }
+    
+    // [l, r) 番目の要素を削除
+    basic_binary_tree_array erase(int64_t l, int64_t r) const
+    requires (is_persistent) {
+        return basic_binary_tree_array(erase_impl(l, r));
+    }
+    
+    // [l, r) 番目の要素を削除
+    void erase(int64_t l, int64_t r)
+    requires (!is_persistent) {
+        root = erase_impl(l, r);
     }
     
     // idx 番目の要素を x で上書き
@@ -157,13 +173,37 @@ public:
         return std::make_pair(basic_binary_tree_array(tl), basic_binary_tree_array(tr));
     }
     
+    // 右側に配列を接続
+    basic_binary_tree_array merge(const basic_binary_tree_array& r) const
+    requires (is_persistent) {
+        auto new_root = tree_type::merge(pool.writable(root), pool.writable(r.root));
+        return basic_binary_tree_array(new_root);
+    }
+    
+    // [l, r) を複製
+    basic_binary_tree_array slice(std::int64_t l, std::int64_t r) const
+    requires (is_persistent) {
+        if(l >= r) return basic_binary_tree_array();
+        return split(r).first.split(l).second;
+    }
+    
+    // l に配列 arr を挿入
+    basic_binary_tree_array insert(std::int64_t l, const basic_binary_tree_array& arr)
+    requires (is_persistent) {
+        assert(0 <= l && l <= size());
+        auto [orig_l, orig_r] = tree_type::split(pool.writable(root), l);
+        auto new_root = tree_type::merge(tree_type::merge(orig_l, pool.writable(arr.root)), orig_r);
+        return basic_binary_tree_array(new_root);
+    }
+    
 private:
-    node_ptr_type build(const std::vector<key_type>& vec, int64_t l, int64_t r) {
-        if(l >= r) return nil;
+    template <typename RandomAccessArray>
+    node_ptr_type build(const RandomAccessArray& arr, int64_t l, int64_t r) {
+        if (l >= r) return nil;
         int64_t mid = l + (r - l) / 2;
-        node_ptr_type new_root = pool.allocate(node_type(vec[mid]));
-        pool[new_root].left = build(vec, l, mid);
-        pool[new_root].right = build(vec, mid + 1, r);
+        node_ptr_type new_root = pool.allocate(node_type(arr[mid]));
+        pool[new_root].left = build(arr, l, mid);
+        pool[new_root].right = build(arr, mid + 1, r);
         tree_type::update(new_root);
         return new_root;
     }
@@ -172,6 +212,16 @@ private:
         assert(0 <= idx && idx < size());
         auto new_root = tree_type::erase(pool.writable(root), idx);
         return tree_type::insert(new_root, idx, pool.allocate(node_type(x)));
+    }
+    
+    inline node_ptr_type erase_impl(std::int64_t l, std::int64_t r) const {
+        assert(0 <= l && l <= size() && 0 <= r && r <= size());
+        if(l >= r) return root;
+        node_ptr_type tl, tm, tr;
+        std::tie(tm, tr) = tree_type::split(pool.writable(root), r);
+        std::tie(tl, tm) = tree_type::split(tm, l);
+        pool.free(tm);
+        return tree_type::merge(tl, tr);
     }
     
     inline std::pair<node_ptr_type, key_type> prod_impl(std::int64_t l, std::int64_t r) const 
@@ -266,6 +316,4 @@ namespace stk {
             internal::default_persistent_reversible_lazy_tree<MM>,
             internal::default_reversible_lazy_tree<MM>
         >>;
-    
-    
 }
