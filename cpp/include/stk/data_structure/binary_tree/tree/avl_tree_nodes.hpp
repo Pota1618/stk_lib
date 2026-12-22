@@ -64,6 +64,7 @@ struct foldable_avl_tree_node {
 
 template <map_monoid_concept MM>
 struct lazy_avl_tree_node {
+	using map_monoid = MM;
     using key_monoid = MM::data_monoid;
     using lazy_monoid = MM::lazy_monoid;
     using key_type = key_monoid::value_type;
@@ -115,6 +116,7 @@ struct reversible_lazy_avl_tree_node : lazy_avl_tree_node<MM> {
 	using base_type = lazy_avl_tree_node<MM>;
 	using node_type = reversible_lazy_avl_tree_node;
 	using node_ptr_type = std::int64_t;
+	using map_monoid = MM;
 	using key_monoid = MM::data_monoid;
 	using lazy_monoid = MM::lazy_monoid;
 	using key_type = MM::data_monoid::value_type;

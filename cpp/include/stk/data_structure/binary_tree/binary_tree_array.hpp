@@ -190,7 +190,11 @@ public:
     basic_binary_tree_array slice(std::int64_t l, std::int64_t r) const
     requires (is_persistent) {
         if(l >= r) return basic_binary_tree_array();
-        return split(r).first.split(l).second;
+        auto [tl, tr] = tree_type::split(pool.clone(root), r);
+        pool.free(tr);
+        std::tie(tl, tr) = tree_type::split(tl, l);
+        pool.free(tl);
+        return basic_binary_tree_array(tr);
     }
     
     // l に配列 arr を挿入
@@ -266,18 +270,54 @@ private:
     requires (is_lazy)
     inline node_ptr_type apply_impl(std::int64_t l, std::int64_t r, const Node::lazy_type& f) const {
         assert(0 <= l && l <= size() && 0 <= r && r <= size());
-        if(l >= r) return pool.retain(root);
-        
-		node_ptr_type nl, nm, nr;
-		std::tie(nl, nm) = tree_type::split(pool.clone(root), l);
-		std::tie(nm, nr) = tree_type::split(nm, r-l);
-		
-		if constexpr (reversible_binary_tree_concept<tree_type>) 
-			pool[nm].map(f, false);
-		else
-			pool[nm].map(f);
-		
-		return tree_type::merge(tree_type::merge(nl, nm), nr);
+
+        if (l >= r) return pool.retain(root);
+
+        using MM = typename Node::map_monoid;
+
+        auto dfs = [&](auto&& dfs, node_ptr_type x, std::int64_t l, std::int64_t r) -> void {
+            // 完全被覆
+            if (l == 0 && r == pool[x].size()) {
+                if constexpr (reversible_binary_tree_concept<tree_type>) {
+                    pool[x].map(f, false);
+                } else {
+                    pool[x].map(f);
+                }
+                return;
+            }
+
+            // 遅延伝播・子ノードの永続化
+            tree_type::template prepare<true, true>(x);
+
+            const auto nl = pool[x].left;
+            const auto nr = pool[x].right;
+            const std::int64_t k = pool[nl].size();
+
+            // 左部分木
+            if (l < k) {
+                dfs(dfs, nl, l, std::min(r, k));
+            }
+
+            // 自身の要素
+            if (l <= k && k < r) {
+                pool[x].key = MM::mapping(f, pool[x].key);
+            }
+
+            // 右部分木
+            if (k + 1 < r) {
+                dfs(dfs, nr,
+                    std::max<std::int64_t>(0, l-k-1),
+                    r-k-1);
+            }
+
+            // 区間積などの再計算
+            tree_type::update(x);
+        };
+
+        auto new_root = pool.clone(root);
+        dfs(dfs, new_root, l, r);
+
+        return new_root;
     }
 
     node_ptr_type reverse_impl(std::int64_t l, std::int64_t r) const 

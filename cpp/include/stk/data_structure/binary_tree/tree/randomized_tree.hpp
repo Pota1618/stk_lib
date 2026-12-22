@@ -99,7 +99,6 @@ public:
         pool[node].update(pool[pool[node].left], pool[pool[node].right]);
     }
 	
-private:
 	// t の子を書き込み可能にする (lazy の消化とコピー)
     // join, split, split_last の最初で呼ばれる
     template <bool L, bool R>
@@ -122,6 +121,8 @@ private:
         }
     }
 };
+
+#include "../internal/default_binary_tree.hpp"
 
 template <class T>
 using randomized_tree = basic_randomized_tree<
@@ -150,25 +151,25 @@ using reversible_lazy_randomized_tree = basic_randomized_tree<
 template <class T>
 using persistent_randomized_tree = basic_randomized_tree<
 	randomized_tree_node<T>,
-	internal::monotonic_allocator<randomized_tree_node<T>>
+	internal::reference_counting_allocator<randomized_tree_node<T>>
 >;
 
 template <monoid_concept M>
 using persistent_foldable_randomized_tree = basic_randomized_tree<
 	foldable_randomized_tree_node<M>,
-	internal::monotonic_allocator<foldable_randomized_tree_node<M>>
+	internal::reference_counting_allocator<foldable_randomized_tree_node<M>>
 >;
 
 template <map_monoid_concept MM>
 using persistent_lazy_randomized_tree = basic_randomized_tree<
 	lazy_randomized_tree_node<MM>,
-	internal::monotonic_allocator<lazy_randomized_tree_node<MM>>
+	internal::reference_counting_allocator<lazy_randomized_tree_node<MM>>
 >;
 
 template <map_monoid_concept MM>
 using persistent_reversible_lazy_randomized_tree = basic_randomized_tree<
 	reversible_lazy_randomized_tree_node<MM>,
-	internal::monotonic_allocator<reversible_lazy_randomized_tree_node<MM>>
+	internal::reference_counting_allocator<reversible_lazy_randomized_tree_node<MM>>
 >;
 
 } // namespace stk

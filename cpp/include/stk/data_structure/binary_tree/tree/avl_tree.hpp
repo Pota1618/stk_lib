@@ -98,6 +98,28 @@ public:
         pool[node].update(pool[pool[node].left], pool[pool[node].right]);
     }
     
+    // t の子を書き込み可能にする (lazy の消化とコピー)
+    // join, split, split_last の最初で呼ばれる
+    template <bool L, bool R>
+    inline static void prepare(node_ptr_type t) {
+        if constexpr (lazy_binary_tree_node_concept<node_type>) {
+            auto l = pool.writable(pool[t].left);
+            auto r = pool.writable(pool[t].right);
+
+            pool[t].left = l;
+            pool[t].right = r;
+            
+            pool[t].propagate(pool[l], pool[r]);
+        }
+        else {
+            if constexpr (L)
+                pool[t].left = pool.writable(pool[t].left);
+
+            if constexpr (R)
+                pool[t].right = pool.writable(pool[t].right);
+        }
+    }
+    
 private:
     /*
     // 左回転: x の右子 y を新しい根にして返す
@@ -179,9 +201,6 @@ private:
         prepare<true, true>(t);
         auto l = pool[t].left;
         auto r = pool[t].right;
-        
-        // pool[t].left = nil;
-        // pool[t].right = nil;
     
         if (r == nil) {
             // t 自身が最大要素。左子 t->left がそのまま残りの木になる
@@ -193,28 +212,6 @@ private:
 
         auto [rem, last] = split_last(r);
         return {join(l, t, rem), last};
-    }
-    
-    // t の子を書き込み可能にする (lazy の消化とコピー)
-    // join, split, split_last の最初で呼ばれる
-    template <bool L, bool R>
-    inline static void prepare(node_ptr_type t) {
-        if constexpr (lazy_binary_tree_node_concept<node_type>) {
-            auto l = pool.writable(pool[t].left);
-            auto r = pool.writable(pool[t].right);
-
-            pool[t].left = l;
-            pool[t].right = r;
-            
-            pool[t].propagate(pool[l], pool[r]);
-        }
-        else {
-            if constexpr (L)
-                pool[t].left = pool.writable(pool[t].left);
-
-            if constexpr (R)
-                pool[t].right = pool.writable(pool[t].right);
-        }
     }
 };
 

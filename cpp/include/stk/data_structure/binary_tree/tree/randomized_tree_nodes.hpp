@@ -56,6 +56,7 @@ struct lazy_randomized_tree_node : public foldable_randomized_tree_node<typename
 	using base_type = foldable_randomized_tree_node<typename MM::data_monoid>;
 	using node_type = lazy_randomized_tree_node;
 	using node_ptr_type = std::int64_t;
+	using map_monoid = MM;
 	using key_monoid = MM::data_monoid;
 	using lazy_monoid = MM::lazy_monoid;
 	using key_type = MM::data_monoid::value_type;
@@ -84,6 +85,7 @@ struct reversible_lazy_randomized_tree_node : lazy_randomized_tree_node<MM> {
 	using base_type = lazy_randomized_tree_node<MM>;
 	using node_type = reversible_lazy_randomized_tree_node;
 	using node_ptr_type = std::int64_t;
+	using map_monoid = MM;
 	using key_monoid = MM::data_monoid;
 	using lazy_monoid = MM::lazy_monoid;
 	using key_type = MM::data_monoid::value_type;
