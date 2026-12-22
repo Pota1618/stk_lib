@@ -10,23 +10,27 @@ namespace stk {
 
 template <binary_tree_concept Tree>
 class binary_tree_array {
+// unique allocator でなければパスコピーが行われる
+    inline static constexpr bool is_persistent = !std::same_as<
+		typename Tree::allocator_type,
+		internal::unique_allocator<typename Tree::node_type>>;
+    inline static constexpr bool is_foldable = foldable_binary_tree_concept<Tree>;
+    inline static constexpr bool is_lazy = lazy_binary_tree_concept<Tree>;
+    inline static constexpr bool is_reversible = reversible_binary_tree_concept<Tree>;
 public:
     using tree_type = Tree;
     using node_type = tree_type::node_type;
     using node_ptr_type = tree_type::node_ptr_type;
     using key_type = node_type::key_type;
-    using iterator_type = const_binary_tree_iterator<binary_tree_array>;
+    using iterator_type = std::conditional_t<is_persistent,
+		const_binary_tree_iterator<binary_tree_array>,
+		binary_tree_iterator<binary_tree_array>>;
     
 protected:
     friend class internal::binary_tree_root_access;
     node_ptr_type root;
     inline static constexpr auto& pool = tree_type::pool;
     inline static constexpr node_ptr_type nil = 0;
-    
-    inline static constexpr bool is_persistent = !std::same_as<typename tree_type::allocator_type, internal::unique_allocator<node_type>>;
-    inline static constexpr bool is_foldable = foldable_binary_tree_concept<tree_type>;
-    inline static constexpr bool is_lazy = lazy_binary_tree_concept<tree_type>;
-    inline static constexpr bool is_reversible = reversible_binary_tree_concept<tree_type>;
     
 public:
     binary_tree_array() : root(nil) {}
@@ -40,7 +44,7 @@ public:
     iterator_type begin() const { return iterator_type(0, this); }
     iterator_type end() const { return iterator_type(size(), this); }
     
-    key_type get(int64_t idx) {
+    key_type& get(int64_t idx) {
         assert(0 <= idx && idx < size());
         return pool[tree_type::get(root, idx)].key;
     }
@@ -50,41 +54,49 @@ public:
         return pool[tree_type::get(root, idx)].key;
     }
     
+    // idx 番目に要素を挿入
     binary_tree_array insert(std::int64_t idx, const key_type& x) requires (is_persistent) {
         assert(0 <= idx && idx <= size());
         return binary_tree_array(tree_type::insert(pool.writable(root), idx, pool.allocate(node_type(x))));
     }
     
+    // idx 番目に要素を挿入
     iterator_type insert(std::int64_t idx, const key_type& x) requires (!is_persistent) {
         assert(0 <= idx && idx <= size());
         root = tree_type::insert(root, idx, pool.allocate(node_type(x)));
         return iterator_type(idx, this);
     }
     
+    // idx 番目の要素を削除
     binary_tree_array erase(int64_t idx) requires (is_persistent) {
         assert(0 <= idx && idx < size());
         return binary_tree_array(tree_type::erase(pool.writable(root), idx));
     }
     
+    // idx 番目の要素を削除
     void erase(int64_t idx) requires (!is_persistent) {
         assert(0 <= idx && idx < size());
         root = tree_type::erase(root, idx);
     }
     
+    // idx 番目の要素を x で上書き
     binary_tree_array set(int64_t idx, const key_type& x) const requires (is_persistent) {
         return binary_tree_array(set_impl(idx, x));
     }
     
+    // idx 番目の要素を x で上書き
     void set(std::int64_t idx, const key_type& x) requires (!is_persistent) {
         root = set_impl(idx, x);
     }
     
+    // [l, r) 番目の積
     key_type prod(std::int64_t l, std::int64_t r) const 
     requires (is_foldable && is_persistent)  {
         internal::allocator_rollback rollback(pool);
         return prod_impl(l, r).second;
     }
     
+    // [l, r) 番目の積
     key_type prod(std::int64_t l, std::int64_t r) 
     requires (is_foldable && !is_persistent)  {
         auto [new_root, res] = prod_impl(l, r);
@@ -92,6 +104,7 @@ public:
         return res;
     }
     
+    // [l, r) 番目に f を適用
     template <class Node = node_type>
     requires (is_lazy && is_persistent)
     binary_tree_array apply(std::int64_t l, std::int64_t r, const Node::lazy_type& f) const {
@@ -99,22 +112,26 @@ public:
         return binary_tree_array(new_root);
     }
     
+    // [l, r) 番目に f を適用
     template <class Node = node_type>
     requires (is_lazy && !is_persistent)
     void apply(int64_t l, int64_t r, const Node::lazy_type& f) {
         root = apply_impl(l, r, f);
 	}
     
+    // [l, r) を反転
     binary_tree_array reverse(std::int64_t l, std::int64_t r) const 
     requires (is_reversible && is_persistent) {
         return binary_tree_array(reverse_impl(l, r));
     }
     
+    // [l, r) を反転
     void reverse(std::int64_t l, std::int64_t r)
     requires (is_reversible && !is_persistent) {
 		root = reverse_impl(l, r);
     }
     
+    // [0, k), [k, size()) に分割
     std::pair<binary_tree_array, binary_tree_array> split(std::int64_t k) const 
     requires (is_persistent) {
         assert(0 <= k && k <= size());

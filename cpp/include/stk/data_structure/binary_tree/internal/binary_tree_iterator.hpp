@@ -47,8 +47,8 @@ public:
     bool operator!=(const const_binary_tree_iterator& other) const { return !(*this==other); }
     void operator++() { assert(idx < get_pool(*ptr)[get_root(*ptr)].size()); ++idx; }
     void operator--() { assert(0 < idx); --idx; }
-    // コピーして実体を返す
-    node_type::key_type operator*() { return ptr->get(idx); }
+    // const 参照しか返さない
+    // node_type::key_type& operator*() { return ptr->get(idx); }
     const node_type::key_type& operator*() const { return ptr->get(idx); }
     
     std::int64_t get_idx() const { return idx; }

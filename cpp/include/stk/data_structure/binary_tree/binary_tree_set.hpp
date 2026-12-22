@@ -4,6 +4,7 @@
 #include "internal/binary_tree_iterator.hpp"
 #include "internal/storage.hpp"
 
+#include <type_traits>
 #include <set>
 
 namespace stk {
@@ -11,15 +12,19 @@ namespace stk {
 template <binary_tree_concept Tree, bool AllowMulti = false>
 class binary_tree_set {
 public:
+	// unique allocator でなければパスコピーが行われる
+    static constexpr bool is_persistent = !std::same_as<
+		typename Tree::allocator_type,
+		internal::unique_allocator<typename Tree::node_type>>;
+    static constexpr bool is_foldable = foldable_binary_tree_concept<Tree>;
+    
+public:
     using tree_type = Tree;
     using node_type = tree_type::node_type;
     using key_type = node_type::key_type;
     using node_ptr_type = tree_type::node_ptr_type;
     using iterator_type = const_binary_tree_iterator<binary_tree_set>;
     
-    // unique allocator でなければパスコピーが行われる
-    static constexpr bool is_persistent = !std::same_as<typename tree_type::allocator_type, internal::unique_allocator<node_type>>;
-    static constexpr bool is_foldable = foldable_binary_tree_concept<tree_type>;
 private:
     friend class internal::binary_tree_root_access;
     node_ptr_type root;
@@ -46,6 +51,7 @@ public:
             ++i;
         }
     }
+    ~binary_tree_set() { pool.free(root); }
     
     std::int64_t size() const { return pool[root].size(); }
     iterator_type begin() const { return iterator_type(0, this); }
@@ -100,6 +106,7 @@ public:
         return erase_index(it_l, it_r);
     }
     
+    // key を削除
     std::int64_t
     erase(const key_type& key) requires (!is_persistent) {
         auto it_l = lower_bound_impl(root, key);
@@ -107,12 +114,30 @@ public:
         return erase_index(it_l, it_r);
     }
     
+    // lx <= key < rx を削除
+    std::pair<binary_tree_set, std::int64_t>
+    erase(const key_type& lx, const key_type& rx) const requires (is_persistent) {
+        auto it_l = lower_bound_impl(root, lx);
+        auto it_r = lower_bound_impl(root, rx);
+        return erase_index(it_l, it_r);
+    }
+    
+    // lx <= key < rx を削除
+    std::int64_t
+    erase(const key_type& lx, const key_type& rx) const requires (!is_persistent) {
+        auto it_l = lower_bound_impl(root, lx);
+        auto it_r = lower_bound_impl(root, rx);
+        return erase_index(it_l, it_r);
+    }
+    
+    // [l, r) 番目までの要素を削除
     std::pair<binary_tree_set, std::int64_t>
     erase_index(std::int64_t l, std::int64_t r) const requires (is_persistent) {
         auto [new_root, cnt] = erase_index_impl(l, r);
         return std::make_pair(binary_tree_set(new_root), cnt);
     }
     
+    // [l, r) 番目までの要素を削除
     std::int64_t
     erase_index(std::int64_t l, std::int64_t r) requires (!is_persistent) {
         auto [new_root, cnt] = erase_index_impl(l, r);
@@ -120,12 +145,20 @@ public:
         return cnt;
     }
     
+    // idx 番目の要素
     const key_type& get(std::int64_t idx) const {
         assert(0 <= idx && idx < size());
         return pool[tree_type::get(root, idx)].key;
     }
     
-    // key をモノイドとしたときの l 以上 r 以下の要素すべての積
+    // lx <= key < rx である key の個数
+    std::int64_t count(const key_type& lx, const key_type& rx) const {
+        int64_t l = lower_bound_impl(root, lx);
+        int64_t r = lower_bound_impl(root, rx);
+        return std::max(r - l, std::int64_t(0));
+    }
+    
+    // lx <= key < rx である key の積
     key_type prod(const key_type& lx, const key_type& rx) const
     requires (is_foldable && is_persistent) {
         internal::allocator_rollback rollback(pool);
@@ -135,6 +168,7 @@ public:
         return prod_index(l, r);
     }
     
+    // lx <= key < rx である key の積
     key_type prod(const key_type& lx, const key_type& rx) 
     requires (is_foldable && !is_persistent) {
         int64_t l = lower_bound_impl(root, lx);
@@ -142,12 +176,14 @@ public:
         return prod_index(l, r);
     }
     
+    // [l, r) 番目の要素の積
     key_type prod_index(std::int64_t l, std::int64_t r) const 
     requires (is_foldable && is_persistent)  {
         internal::allocator_rollback rollback(pool);
         return prod_index_impl(l, r).second;
     }
     
+    // [l, r) 番目の要素の積
     key_type prod_index(std::int64_t l, std::int64_t r) 
     requires (is_foldable && !is_persistent)  {
         auto [new_root, res] = prod_index_impl(l, r);

@@ -6,22 +6,31 @@
 
 #include <sstream>
 #include <stdexcept>
+#include <type_traits>
+#include <map>
 
 namespace stk {
 
 template <binary_tree_concept Tree>
 class binary_tree_map {
 public:
+	// unique allocator でなければパスコピーが行われる
+    static constexpr bool is_persistent = !std::same_as<
+		typename Tree::allocator_type,
+		internal::unique_allocator<typename Tree::node_type>>;
+
+public:
 	using tree_type = Tree;
 	using node_type = tree_type::node_type;
 	using node_ptr_type = tree_type::node_ptr_type;
 	using pair_type = node_type::key_type;
-	using key_type = pair_type::first_type;
+	using const_key_type = pair_type::first_type;
+	using key_type = std::remove_const_t<const_key_type>;
 	using value_type = pair_type::second_type;
-	using iterator_type = binary_tree_iterator<binary_tree_map>;
+	using iterator_type = std::conditional_t<is_persistent,
+		const_binary_tree_iterator<binary_tree_map>,
+		binary_tree_iterator<binary_tree_map>>;
 	
-	// unique allocator でなければパスコピーが行われる
-    static constexpr bool is_persistent = !std::same_as<typename tree_type::allocator_type, internal::unique_allocator<node_type>>;
 private:
 	friend class internal::binary_tree_root_access;
 	node_ptr_type root;
@@ -29,17 +38,34 @@ private:
 	inline static constexpr node_ptr_type nil = 0;
 public:
 	binary_tree_map() : root(nil) {}
+	binary_tree_map(const std::map<key_type, value_type>& mp) {
+		std::vector<pair_type> vec;
+		vec.reserve(mp.size());
+		for(const auto& p : mp) {
+			vec.emplace_back(p);
+		}
+		root = build(vec, 0, (std::int64_t)vec.size());
+	}
+	~binary_tree_map() { pool.free(root); }
+private:
+	binary_tree_map(node_ptr_type new_root) : root(new_root) {}
+public:
 	
 	std::int64_t size() const { return pool[root].size(); }
     iterator_type begin() const { return iterator_type(0, this); }
     iterator_type end() const { return iterator_type(size(), this); }
 	
-	pair_type& get(int64_t idx) const {
+	pair_type& get(int64_t idx) const requires (!is_persistent) {
 		assert(0 <= idx && idx < size());
 		return pool[tree_type::get(root, idx)].key;
 	}
 	
-	value_type& at(const key_type& key) {
+	const pair_type& get(int64_t idx) const {
+		assert(0 <= idx && idx < size());
+		return pool[tree_type::get(root, idx)].key;
+	}
+	
+	value_type& at(const key_type& key) requires (!is_persistent) {
 		iterator_type it = lower_bound(key);
 		if (it == end() || (*it).first != key) {
 			throw std::out_of_range("stk::map::at: key not found");
@@ -55,10 +81,37 @@ public:
 		return (*it).second;
 	}
 	
-	value_type& operator[](const key_type& key) {
+	// 存在しなければ新しくデフォルト値で初期化
+	value_type& operator[](const key_type& key)
+	requires (!is_persistent) {
 		auto [it, b] = insert(std::make_pair(key, value_type{}));
 		return (*it).second;
 	}
+	
+	binary_tree_map set(const key_type& key, const value_type& val)
+	requires (is_persistent) {
+		auto k = lower_bound_impl(root, key);
+		auto ptr = tree_type::get(root, k); // get は範囲外で nil を返す
+		if(ptr == nil) {
+			auto new_root = tree_type::insert(
+				pool.writable(root),
+				k, 
+				pool.allocate(node_type(std::make_pair(key, val))));
+			return binary_tree_map(new_root);
+		}
+		
+		auto existing_key = pool[ptr].key.first;
+		if(ptr == nil || (key < existing_key || existing_key < key)) { // end() || key != existing_key
+			auto new_root = tree_type::insert(pool.writable(root), k, pool.allocate(node_type(std::make_pair(key, val))));
+			return binary_tree_map(new_root);
+		}
+		else {
+			auto new_root = tree_type::erase(pool.writable(root), k);
+			new_root = tree_type::insert(new_root, k, pool.allocate(node_type(std::make_pair(key, val))));
+			return binary_tree_map(new_root);
+		}
+	}
+	
 	
 	iterator_type lower_bound(const key_type& key) const {
 		std::int64_t idx = lower_bound_impl(root, key);
@@ -71,39 +124,85 @@ public:
 		else { ++it; return it; }
 	}
 	
-	// 存在していたら上書きしない
-	std::pair<iterator_type, bool> insert(const pair_type& p) {
-		iterator_type res = lower_bound(p.first);
-		if(res == end() || (*res).first != p.first) {
-			root = tree_type::insert(root, res.get_idx(), pool.allocate(node_type(p)));
-			return std::make_pair(res, true);
+	// 存在していたら上書きしないでそのイテレータを返す
+	std::pair<iterator_type, bool> insert(const pair_type& p)
+	requires (!is_persistent) {
+		auto k = lower_bound_impl(root, p.first);
+		auto ptr = tree_type::get(root, k); // tree.get は範囲外で nil を返す
+		auto key = pool[ptr].key.first;
+		
+		// end() || key != p.first
+		if(ptr == nil || (key < p.first || p.first < key)) {
+			root = tree_type::insert(root, k, pool.allocate(node_type(p)));
+			return std::make_pair(iterator_type(k, this), true);
 		}
 		else {
-			return std::make_pair(res, false);
+			return std::make_pair(iterator_type(k, this), false);
 		}
 	}
 	
-	std::int64_t erase(const key_type& key) {
-		iterator_type it = lower_bound(key);
-		if(it == end()) return 0;
-		const auto val = (*it).first;
-		if(!(val < key || key < val)) {
-			root = tree_type::erase(root, it.get_idx());
-			return 1;
+	std::pair<binary_tree_map, bool> insert(const pair_type& p) const
+	requires (is_persistent) {
+		auto k = lower_bound_impl(root, p.first);
+		auto ptr = tree_type::get(root, k); // tree.get は範囲外で nil を返す
+		auto key = pool[ptr].key.first;
+		
+		// end() || key != p.first
+		if(ptr == nil || (key < p.first || p.first < key)) {
+			auto new_root = tree_type::insert(pool.writable(root), k, pool.allocate(node_type(p)));
+			return std::make_pair(binary_tree_map(new_root), true);
 		}
 		else {
-			return 0;
+			return std::make_pair(binary_tree_map(root), false);
 		}
+	}
+	
+	// 削除した個数を返す
+	std::int64_t erase(const key_type& key)
+	requires (!is_persistent) {
+		auto [new_root, cnt] = erase_impl(key);
+		root = new_root;
+		return cnt;
+	}
+	
+	std::pair<binary_tree_map, std::int64_t> erase(const key_type& key) const
+	requires (is_persistent) {
+		auto [new_root, cnt] = erase_impl(key);
+		return std::make_pair(binary_tree_map(new_root), cnt);
 	}
 	
 	int64_t count(const key_type& key) const {
-		iterator_type it = lower_bound(key);
-		if(it == end()) return 0;
-		const auto val = (*it).first;
-		return !(val < key || key < val);
+		auto it_l = lower_bound_impl(root, key);
+		auto it_r = upper_bound_impl(root, key);
+		return it_r - it_l;
 	}
 	
 private:
+	node_ptr_type build(const std::vector<pair_type>& vec, int64_t l, int64_t r) {
+        if(l >= r) return nil;
+        int64_t mid = l + (r - l) / 2;
+        node_ptr_type new_root = pool.allocate(node_type(vec[mid]));
+        pool[new_root].left = build(vec, l, mid);
+        pool[new_root].right = build(vec, mid + 1, r);
+        tree_type::update(new_root);
+        return new_root;
+    }
+	
+	std::pair<node_ptr_type, std::int64_t> erase_impl(const key_type& key) const {
+		iterator_type it = lower_bound(key);
+		if(it == end()) {
+			return std::make_pair(root, (std::int64_t)0);
+		}
+		const auto val = (*it).first;
+		if(!(val < key || key < val)) {
+			auto new_root = tree_type::erase(pool.writable(root), it.get_idx());
+			return std::make_pair(new_root, (std::int64_t)1);
+		}
+		else {
+			return std::make_pair(root, (std::int64_t)0);
+		}
+	}
+
 	int64_t lower_bound_impl(node_ptr_type tree, const key_type& key) const {
 		if(tree == nil) return nil;
 		
@@ -112,6 +211,17 @@ private:
 			return pool[pool[tree].left].size() + lower_bound_impl(pool[tree].right, key) + 1;
 		else
 			return lower_bound_impl(pool[tree].left, key);
+	}
+	
+	int64_t upper_bound_impl(node_ptr_type tree, const key_type& key) const {
+		if(tree == nil) return nil;
+		
+		// キーのみを比較する
+		// tree.first <= key と同じ意味
+		if(!(key < pool[tree].key.first)) 
+			return pool[pool[tree].left].size() + upper_bound_impl(pool[tree].right, key) + 1;
+		else
+			return upper_bound_impl(pool[tree].left, key);
 	}
 };
 
