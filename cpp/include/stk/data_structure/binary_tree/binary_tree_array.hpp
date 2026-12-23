@@ -32,24 +32,28 @@ protected:
     inline static constexpr auto& pool = tree_type::pool;
     inline static constexpr node_ptr_type nil = 0;
     
-protected:
-    explicit basic_binary_tree_array(node_ptr_type root) : root(root) {}
 public:
     basic_binary_tree_array() : root(nil) {}
     
     basic_binary_tree_array(const basic_binary_tree_array& other) requires (is_persistent) 
         : root(pool.retain(other.root)) {}
-    
+        
+    basic_binary_tree_array(basic_binary_tree_array&& other) noexcept
+        : root(std::exchange(other.root, nil)) {}
+        
+public:
     explicit basic_binary_tree_array(const std::vector<key_type>& vec) : root(nil) {
         root = build(vec, 0, static_cast<int64_t>(vec.size()));
     }
     
-    basic_binary_tree_array(basic_binary_tree_array&& other) noexcept
-        : root(std::exchange(other.root, nil)) {}
-    
     basic_binary_tree_array(std::initializer_list<key_type> init) : root(nil) {
         root = build(init.begin(), 0, static_cast<int64_t>(init.size()));
     }
+    
+private:
+    explicit basic_binary_tree_array(node_ptr_type root) : root(root) {}
+    
+public:
     ~basic_binary_tree_array() { pool.free(root); }
     
     void swap(basic_binary_tree_array& other) noexcept {

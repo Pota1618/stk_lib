@@ -1,8 +1,5 @@
 #pragma once
 
-#include <cstdint>
-#include <iostream>
-
 #include "stk/data_structure/binary_tree/internal/binary_tree_node_concepts.hpp"
 #include "stk/data_structure/binary_tree/tree/avl_tree_nodes.hpp"
 #include "stk/data_structure/binary_tree/internal/storage.hpp"
@@ -47,7 +44,7 @@ public:
         node_ptr_type l = pool[node].left;
         node_ptr_type r = pool[node].right;
     
-        // ルートにひとつに独立させる
+        // ルートをひとつに独立させる
         pool[node].left = nil;
         pool[node].right = nil;
         
@@ -93,20 +90,6 @@ public:
 		else if(sz < k) return get(pool[t].right, k - sz - 1);
 		else return t;
 	}
-    
-    static value_type get(node_id t, int k,lazy_type acc) {
-        const auto& nd = pool[t];
-
-        if (is_leaf(t))
-            return mapping(acc, nd.value);
-
-        acc = composition(acc, nd.lazy);
-
-        auto s = pool[nd.left].size;
-
-        if (k < s) return get(nd.left, k, acc);
-        else return get(nd.right, k - s, acc);
-    }
 
     inline static void update(node_ptr_type node) {
         pool[node].update(pool[pool[node].left], pool[pool[node].right]);

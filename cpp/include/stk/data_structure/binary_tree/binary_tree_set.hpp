@@ -30,10 +30,16 @@ private:
     node_ptr_type root;
     inline static constexpr auto& pool = tree_type::pool;
     inline static constexpr node_ptr_type nil = 0;
+    
 public:
     basic_binary_tree_set() : root(nil) {}
-private:
-    explicit basic_binary_tree_set(node_ptr_type new_root) requires (is_persistent) : root(new_root) {}
+    
+    basic_binary_tree_set(const basic_binary_tree_set& other) requires (is_persistent) 
+        : root(pool.retain(other.root)) {}
+        
+    basic_binary_tree_set(basic_binary_tree_set&& other) noexcept
+        : root(std::exchange(other.root, nil)) {}
+    
 public:
     explicit basic_binary_tree_set(const std::set<key_type>& st) : root(nil) {
         // TODO : implement O(N) build method
@@ -43,6 +49,7 @@ public:
             ++i;
         }
     }
+    
     explicit basic_binary_tree_set(const std::multiset<key_type>& st) : root(nil) {
         // TODO : implement O(N) build method
         int64_t i = 0;
@@ -51,7 +58,22 @@ public:
             ++i;
         }
     }
+    
+private:
+    explicit basic_binary_tree_set(node_ptr_type new_root) requires (is_persistent) : root(new_root) {}
+
+public:    
     ~basic_binary_tree_set() { pool.free(root); }
+
+public:
+    basic_binary_tree_set& operator=(basic_binary_tree_set other) {
+        swap(other);
+        return *this;
+    }
+    
+    void swap(basic_binary_tree_set& other) noexcept {
+        std::swap(root, other.root);
+    }
     
     std::int64_t size() const { return pool[root].size(); }
     iterator_type begin() const { return iterator_type(0, this); }
@@ -87,7 +109,7 @@ public:
     insert(const key_type& key) const requires (AllowMulti && is_persistent) {
         iterator_type res = upper_bound(key);
         node_ptr_type ptr = pool.allocate(node_type(key));
-        return basic_binary_tree_set(tree_type::insert(pool.writable(root), res.get_idx(), ptr));
+        return basic_binary_tree_set(tree_type::insert(pool.retain(root), res.get_idx(), ptr));
     }
     
     // multiset insert
@@ -95,7 +117,7 @@ public:
     insert(const key_type& key) requires (AllowMulti && !is_persistent) {
         iterator_type res = upper_bound(key);
         node_ptr_type ptr = pool.allocate(node_type(key));
-        root = tree_type::insert(pool.writable(root), res.get_idx(), ptr);
+        root = tree_type::insert(pool.retain(root), res.get_idx(), ptr);
         return res;
     }
     
@@ -148,7 +170,20 @@ public:
     // idx 番目の要素
     const key_type& get(std::int64_t idx) const {
         assert(0 <= idx && idx < size());
-        return pool[tree_type::get(root, idx)].key;
+        
+        auto t = root;
+        while(t != nil) {
+            const auto l = pool[t].left;
+            const auto s = pool[l].size();
+
+            if(idx < s) t = l;
+            else if(idx == s) return pool[t].key;
+            else {
+                idx -= s + 1;
+                t = pool[t].right;
+            }
+        }
+        assert(false);        
     }
     
     // lx <= key < rx である key の個数
@@ -161,7 +196,7 @@ public:
     // lx <= key < rx である key の積
     key_type prod(const key_type& lx, const key_type& rx) const
     requires (is_foldable && is_persistent) {
-        internal::allocator_rollback rollback(pool);
+        // internal::allocator_rollback rollback(pool);
         
         int64_t l = lower_bound_impl(root, lx);
         int64_t r = lower_bound_impl(root, rx);
@@ -179,7 +214,7 @@ public:
     // [l, r) 番目の要素の積
     key_type prod_index(std::int64_t l, std::int64_t r) const 
     requires (is_foldable && is_persistent)  {
-        internal::allocator_rollback rollback(pool);
+        // internal::allocator_rollback rollback(pool);
         return prod_index_impl(l, r).second;
     }
     
@@ -216,28 +251,26 @@ private:
         assert(0 <= l && l <= size() && 0 <= r && r <= size());
         
         if(l >= r) {
-            std::make_pair(root, (std::int64_t)0);
+            return std::make_pair(pool.retain(root), (std::int64_t)0);
         }
         
         node_ptr_type nl, nm, nr;
-        std::tie(nm, nr) = tree_type::split(pool.writable(root), r);
+        std::tie(nm, nr) = tree_type::split(pool.retain(root), r);
         std::tie(nl, nm) = tree_type::split(nm, l);
-        auto new_root = tree_type::merge(nl, nr);
+
+        pool.free(nm);
         
-        if constexpr (!is_persistent) {
-            pool.free(nm);
-        }
-        return std::make_pair(new_root, r - l);
+        return std::make_pair(tree_type::merge(nl, nr), r - l);
     }
     
     std::pair<node_ptr_type, bool> insert_impl(const iterator_type it, const key_type& key) const
     requires (!AllowMulti) {
         if(it != end() && !(*it < key || key < *it)) {
-            return std::make_pair(root, false);
+            return std::make_pair(pool.retain(root), false);
         }
         
         node_ptr_type ptr = pool.allocate(node_type(key));
-        auto new_root = tree_type::insert(pool.writable(root), it.get_idx(), ptr);
+        auto new_root = tree_type::insert(pool.retain(root), it.get_idx(), ptr);
         
         return std::make_pair(new_root, true);
     }
@@ -250,11 +283,17 @@ private:
         }
 
         node_ptr_type nl, nm, nr;
-        std::tie(nl, nm) = tree_type::split(pool.writable(root), l);
+        std::tie(nl, nm) = tree_type::split(pool.retain(root), l);
 		std::tie(nm, nr) = tree_type::split(nm, r-l);
 		
         if constexpr (is_persistent) {
-            return std::make_pair(nil, pool[nm].prod);
+            auto res = pool[nm].prod;
+            
+            pool.free(nl);
+            pool.free(nm);
+            pool.free(nr);
+            
+            return std::make_pair(nil, std::move(res));
         }
         else {
             const auto prod = pool[nm].prod;

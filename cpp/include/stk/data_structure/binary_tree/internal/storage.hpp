@@ -1,5 +1,10 @@
 #pragma once
 
+#include <cassert>
+#include <cstdint>
+#include <vector>
+#include <iostream>
+
 namespace stk::internal {
 
 template <class Allocator>
@@ -72,6 +77,8 @@ public:
             refs.emplace_back(1);
         } else {
             ptr = head;
+            assert(refs[ptr] == 0);
+            
             head = nodes[ptr].left;
 
             nodes[ptr] = x;
@@ -99,6 +106,11 @@ public:
 
         ptr_type l = nodes[ptr].left;
         ptr_type r = nodes[ptr].right;
+        
+        assert(l != ptr && r != ptr);
+        assert(l == 0 || refs[l] > 0);
+        assert(r == 0 || refs[r] > 0);
+        assert(l == 0 || l != r || refs[l] >= 2);
 
         // Intrusive Free List
         nodes[ptr].left = head;
@@ -110,8 +122,11 @@ public:
 
     // 参照を一つ消費して、コピーをつくる
     inline ptr_type writable(ptr_type ptr) {
-        if (ptr == 0 || refs[ptr] == 1) return ptr;
+        if (ptr == 0) return ptr;
 
+        assert(refs[ptr] > 0);
+        if (refs[ptr] == 1) return ptr;
+        
         ptr_type res = clone(ptr);
         --refs[ptr];
         return res;

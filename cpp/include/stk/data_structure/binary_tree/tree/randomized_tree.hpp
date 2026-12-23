@@ -30,13 +30,13 @@ public:
 		if(r == nil) return l;
 		
 		if(xor_shift() % (uint64_t)(pool[l].size() + pool[r].size()) < (uint64_t)pool[l].size()) {
-			prepare<false, true>(l);
+			l = prepare(l);
 			pool[l].right = merge(pool[l].right, r);
 			update(l);
 			return l;
 		}
 		else {
-			prepare<true, false>(r);
+			r = prepare(r);
 			pool[r].left = merge(l, pool[r].left);
 			update(r);
 			return r;
@@ -46,9 +46,13 @@ public:
 	// split tree into [k elements] and [(size(tree) - k) elements]
 	static std::pair<node_ptr_type, node_ptr_type> split(node_ptr_type tree, int64_t k) {
 		if(tree == nil) return std::make_pair(nil, nil);
+		if(k == 0) return {nil, tree};
+		if(k == pool[tree].size()) return {tree, nil};
+		
+		tree = prepare(tree);
+		
 		if(k <= pool[pool[tree].left].size()) {
 			// 左のノードからから k 個切り離す
-			prepare<true, false>(tree);
 			auto p = split(pool[tree].left, k);
 			// あまりを元の木につなげなおす
 			pool[tree].left = p.second;
@@ -61,7 +65,6 @@ public:
 			// left 側の個数 + t (一個)だけでは足りないため、right から k-left.size 個必要
 			// 右側のノードから k - left.size - 1 個切り離す
 			// -1 は、t を最後にプラスするため
-			prepare<false, true>(tree);
 			auto p = split(pool[tree].right, k - pool[pool[tree].left].size() - 1);
 			// t.left 側を全部使うので、right に切り離した分をつなげる
 			pool[tree].right = p.first;
@@ -87,7 +90,7 @@ public:
 	
 	static node_ptr_type get(node_ptr_type t, int64_t k) {
         if(t == nil) return nil;
-        prepare<false, false>(t);
+        t = prepare(t);
 		int64_t sz = pool[pool[t].left].size();
 		
 		if(sz > k) return get(pool[t].left, k);
@@ -99,10 +102,12 @@ public:
         pool[node].update(pool[pool[node].left], pool[pool[node].right]);
     }
 	
-	// t の子を書き込み可能にする (lazy の消化とコピー)
-    // join, split, split_last の最初で呼ばれる
-    template <bool L, bool R>
-    inline static void prepare(node_ptr_type t) {
+	// 自身を writable にし、必要な遅延伝播を行う。子の書き換え可能性は保証しない。
+    inline static node_ptr_type prepare(node_ptr_type t) {
+        if(t == nil) return nil;
+        
+        t = pool.writable(t);
+        
         if constexpr (lazy_binary_tree_node_concept<node_type>) {
             auto l = pool.writable(pool[t].left);
             auto r = pool.writable(pool[t].right);
@@ -112,17 +117,10 @@ public:
             
             pool[t].propagate(pool[l], pool[r]);
         }
-        else {
-            if constexpr (L)
-                pool[t].left = pool.writable(pool[t].left);
-
-            if constexpr (R)
-                pool[t].right = pool.writable(pool[t].right);
-        }
+        
+        return t;
     }
 };
-
-#include "../internal/default_binary_tree.hpp"
 
 template <class T>
 using randomized_tree = basic_randomized_tree<

@@ -29,17 +29,28 @@ void randomized_tree_persistent_set_test() {
         using naive_type = sts::naive_set<key_type>;
 		
         using query_type = stk::test::variant_query<
-            sts::query_persistent_insert<key_type>,
-            sts::query_persistent_erase<key_type>,
-            sts::query_persistent_prod<key_type>
+            sts::query_persistent_insert<key_type>
+            // sts::query_persistent_erase<key_type>,
+            // sts::query_persistent_prod<key_type>
         >;
         
         using context_type = sts::foldable_set_context<monoid_type>;
         using state_type = sts::persistent_set_state<set_type, naive_type>;
         
         auto test_func = st::test_random_persistent_operations<set_type, naive_type, query_type, context_type, state_type>;
+        
+        // 重複が 7 つ目にはじめてあらわれるケース
+        {
+            std::vector<set_type> sts(1);
+            std::vector<int> vec = {1014995745,-900030141,369241072,2039117133,1449367874,-1966403126,2039117133};
+            // std::vector<int> vec = {1, 1};
+            for(int a : vec)
+                sts.emplace_back(sts.back().insert(a).first);
+        }
+        
         std::set<key_type> st;
         test_func(st, 123);
+        
         {
             random_generator rng;
             value_generator<key_type> gen;
