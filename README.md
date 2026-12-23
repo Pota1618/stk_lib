@@ -6,8 +6,7 @@
 
 永続二分木があまりに遅かったため、メモリプールを使用した実装に移行中。粗方完了。
 
-ざっくり次のようなことを実装すればいいはず。参照カウント方式以外はとりあえず実装できた。
-
+ざっくり次のようなことを実装している。
 |操作|非永続|永続・履歴全保存|永続・参照カウント式|所有権の扱い|
 |-|-|-|-|-|
 |`allocate(t)`|領域再利用|末尾追加|領域再利用|-|
@@ -39,56 +38,83 @@
 duplicate_node を手動で行っていた部分が、pool.writeble(node_ptr) として問い合わせる形になったことで、パスコピーをしない allocator では何もしないだけで対応できるようになったことが大きい。
 
 - AVL 木
-  - [x] おそらくすべての実装
+  - [x] 厳密な所有権ポリシーに従う実装
   - [x] reversible ノード
 - RBST
-  - [x] すべての配列、集合のテストをパス
+  - [ ] 厳密な所有権ポリシーに従う実装
 - 赤黒木
   - [ ] なにもできてない
-- データ構造 (永続を含む)
+- データ構造 (永続を含む) の所有権ポリシー
   - [x] 配列
-  - [x] 集合
-  - [x] 連想配列
+  - [ ] 集合
+  - [ ] 連想配列
 - その他
-  - [ ] ref count allocator
+  - [x] ref count allocator
   - [ ] より良いテスト実行環境
 
-今あるテストはすべてパス。ただしひとつにするにはファイルサイズが大きすぎるらしく、実行するには今のところ個別にオンオフするしかない。
+所有権回りの実装の関係で RBST が再び動かなくなった。
 ```cpp
-#include "tests/data_structure/binary_tree/randomized_tree/array.hpp"
-#include "tests/data_structure/binary_tree/randomized_tree/lazy_array.hpp"
-#include "tests/data_structure/binary_tree/randomized_tree/persistent_array.hpp"
-#include "tests/data_structure/binary_tree/randomized_tree/persistent_lazy_array.hpp"
-#include "tests/data_structure/binary_tree/randomized_tree/set.hpp"
-#include "tests/data_structure/binary_tree/randomized_tree/persistent_set.hpp"
+// #include "tests/data_structure/binary_tree/randomized_tree/array.hpp"
+// #include "tests/data_structure/binary_tree/randomized_tree/lazy_array.hpp"
+// #include "tests/data_structure/binary_tree/randomized_tree/persistent_array.hpp"
+// #include "tests/data_structure/binary_tree/randomized_tree/persistent_lazy_array.hpp"
+// #include "tests/data_structure/binary_tree/randomized_tree/set.hpp"
+// #include "tests/data_structure/binary_tree/randomized_tree/persistent_set.hpp"
 
 #include "tests/data_structure/binary_tree/avl_tree/array.hpp"
 #include "tests/data_structure/binary_tree/avl_tree/lazy_array.hpp"
 #include "tests/data_structure/binary_tree/avl_tree/persistent_array.hpp"
 #include "tests/data_structure/binary_tree/avl_tree/persistent_lazy_array.hpp"
-#include "tests/data_structure/binary_tree/avl_tree/set.hpp"
-#include "tests/data_structure/binary_tree/avl_tree/persistent_set.hpp"
+// #include "tests/data_structure/binary_tree/avl_tree/set.hpp"
+// #include "tests/data_structure/binary_tree/avl_tree/persistent_set.hpp"
 
-#include "tests/data_structure/binary_tree/avl_tree/map.hpp"
+// #include "tests/data_structure/binary_tree/avl_tree/map.hpp"
 
 int main() {
-    stk::test::randomized_tree_array_test();
-    stk::test::randomized_tree_lazy_array_test();
-    stk::test::randomized_tree_persistent_array_test();
-    stk::test::randomized_tree_persistent_lazy_array_test();
-    stk::test::randomized_tree_set_test();
-    stk::test::randomized_tree_persistent_set_test();
+    // stk::test::randomized_tree_array_test();
+    // stk::test::randomized_tree_lazy_array_test();
+    // stk::test::randomized_tree_persistent_array_test();
+    // stk::test::randomized_tree_persistent_lazy_array_test();
+    // stk::test::randomized_tree_set_test();
+    // stk::test::randomized_tree_persistent_set_test();
     
     stk::test::avl_tree_array_test();
     stk::test::avl_tree_lazy_array_test();
     stk::test::avl_tree_persistent_array_test();
     stk::test::avl_tree_persistent_lazy_array_test();
-    stk::test::avl_tree_set_test();
-    stk::test::avl_tree_persistent_set_test();
+    // stk::test::avl_tree_set_test();
+    // stk::test::avl_tree_persistent_set_test();
 
-    stk::test::avl_tree_map_test();
+    // stk::test::avl_tree_map_test();
 }
 ```
+
+## 将来実装予定
+
+あったほうが効率よくなるけれど、詰め込みすぎると一つのクラスで分岐してすべきかどうか怪しくなっているとかいろんな理由でとりあえず保留しているもの。
+
+### lazy がある場合のコピーなし get()
+
+大体これでできるはず
+
+```cpp
+static value_type get(node_id t, int k, lazy_type acc) {
+      const auto& nd = pool[t];
+
+      if (is_leaf(t))
+          return mapping(acc, nd.value);
+
+      acc = composition(acc, nd.lazy);
+
+      auto s = pool[nd.left].size;
+
+      if (k < s) return get(nd.left, k, acc);
+      else return get(nd.right, k - s, acc);
+  }
+```
+
+## 所有権とかそのポリシーとかの話
+[こちら](./docs/cpp/data_structure/binary_tree/ownership_notes.md)
 
 ## ディレクトリ構成
 
