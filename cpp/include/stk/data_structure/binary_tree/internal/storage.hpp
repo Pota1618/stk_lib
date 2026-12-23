@@ -83,12 +83,14 @@ public:
 
         return ptr;
     }
-
+    
+    // 参照を一つ増やす
     inline ptr_type retain(ptr_type ptr) {
         if (ptr != 0) ++refs[ptr];
         return ptr;
     }
-
+    
+    // 参照を一つ消費する
     inline void free(ptr_type ptr) {
         if (ptr == 0) return;
 
@@ -106,6 +108,7 @@ public:
         free(r);
     }
 
+    // 参照を一つ消費して、コピーをつくる
     inline ptr_type writable(ptr_type ptr) {
         if (ptr == 0 || refs[ptr] == 1) return ptr;
 
@@ -114,16 +117,18 @@ public:
         return res;
     }
 
-    inline ptr_type clone(ptr_type ptr) {
-        return ptr == 0 ? ptr : allocate(nodes[ptr]);
-    }
-
     inline node_type& operator[](ptr_type ptr) {
         return nodes[ptr];
     }
 
     inline const node_type& operator[](ptr_type ptr) const {
         return nodes[ptr];
+    }
+    
+private:
+    // 元の参照は減らさず新しいコピーをつくる
+    inline ptr_type clone(ptr_type ptr) {
+        return ptr == 0 ? ptr : allocate(nodes[ptr]);
     }
 };
 
@@ -170,13 +175,8 @@ public:
         return ptr;
     }
     
-    inline ptr_type clone(ptr_type ptr) {
-        return ptr;
-    }
-    
     inline node_type& operator[](ptr_type ptr) { return nodes[ptr]; }
     inline const node_type& operator[](ptr_type ptr) const { return nodes[ptr]; }
-
 };
 
 } // namespace stk::internal

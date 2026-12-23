@@ -46,8 +46,17 @@ void avl_tree_persistent_lazy_array_test() {
 		
 		const auto test_func = stk::test::test_random_persistent_operations<array_type, naive_type, query_type, context_type, state_type>;
 		
-        test_func({}, 123);
-        
+		{
+			std::vector<key_type> vec = {0,1,2,3,4,5,6,7,8};
+			stk::test::test_random_persistent_operations<array_type, naive_type,
+				stk::test::variant_query<
+					stk::test::persistent_query<st::query_apply<lazy_type, true>>,
+					stk::test::persistent_query<st::query_get>
+				>, context_type, state_type>(vec, 0);
+			std::cout << "OK : persistent apply and get\n";
+		}
+		
+		test_func({}, 123);
         {
             std::vector<key_type> vec = {1,2,3};
             value_generator<key_type> gen;
@@ -56,6 +65,7 @@ void avl_tree_persistent_lazy_array_test() {
             test_func(vec, 123456);
             test_func(vec, 1234567);
         }
+		
 		std::cout << "OK : avl tree persistent lazy array test\n";
 	}
 	

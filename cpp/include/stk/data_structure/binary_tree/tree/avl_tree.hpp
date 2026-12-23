@@ -28,12 +28,12 @@ public:
             return node;
 		}
         else if (bf > 0) {
-            prepare<false, true>(tl); // tl の右をコピー
+            tl = prepare(tl); // tl の右をコピー
             pool[tl].right = join(pool[tl].right, node, tr);
             return balance(tl);
 		}
         else {
-            prepare<true, false>(tr); // tr の左をコピー
+            tr = prepare(tr); // tr の左をコピー
             pool[tr].left = join(tl, node, pool[tr].left);
             return balance(tr);
 		}
@@ -43,7 +43,7 @@ public:
 		if (node == nil) return {nil, nil};
         
         // 子を独立させる (両方をコピー)
-        prepare<true, true>(node);
+        node = prepare(node);
         node_ptr_type l = pool[node].left;
         node_ptr_type r = pool[node].right;
     
@@ -86,22 +86,38 @@ public:
 
     static node_ptr_type get(node_ptr_type t, int64_t k) {
         if(t == nil) return nil;
-        prepare<false, false>(t);
+        t = prepare(t);
 		int64_t sz = pool[pool[t].left].size();
 		
 		if(sz > k) return get(pool[t].left, k);
 		else if(sz < k) return get(pool[t].right, k - sz - 1);
 		else return t;
 	}
+    
+    static value_type get(node_id t, int k,lazy_type acc) {
+        const auto& nd = pool[t];
+
+        if (is_leaf(t))
+            return mapping(acc, nd.value);
+
+        acc = composition(acc, nd.lazy);
+
+        auto s = pool[nd.left].size;
+
+        if (k < s) return get(nd.left, k, acc);
+        else return get(nd.right, k - s, acc);
+    }
 
     inline static void update(node_ptr_type node) {
         pool[node].update(pool[pool[node].left], pool[pool[node].right]);
     }
     
-    // t の子を書き込み可能にする (lazy の消化とコピー)
-    // join, split, split_last の最初で呼ばれる
-    template <bool L, bool R>
-    inline static void prepare(node_ptr_type t) {
+    // 自身を writable にし、必要な遅延伝播を行う。子の書き換え可能性は保証しない。
+    inline static node_ptr_type prepare(node_ptr_type t) {
+        if(t == nil) return nil;
+        
+        t = pool.writable(t);
+        
         if constexpr (lazy_binary_tree_node_concept<node_type>) {
             auto l = pool.writable(pool[t].left);
             auto r = pool.writable(pool[t].right);
@@ -111,13 +127,8 @@ public:
             
             pool[t].propagate(pool[l], pool[r]);
         }
-        else {
-            if constexpr (L)
-                pool[t].left = pool.writable(pool[t].left);
-
-            if constexpr (R)
-                pool[t].right = pool.writable(pool[t].right);
-        }
+        
+        return t;
     }
     
 private:
@@ -133,7 +144,7 @@ private:
         // 帰りがけに見ているだけなので多分コピー不要
         node_ptr_type y = pool[x].right;
         // y の lazy が x にかかるとこまるので解消しておく
-        prepare<false, false>(y);
+        y = prepare(y);
         node_ptr_type b = pool[y].left;
 
         pool[x].right = b;
@@ -155,7 +166,7 @@ private:
     inline static node_ptr_type rotate_right(node_ptr_type y) {
         // 帰りがけに見ているだけなので多分コピー不要
         node_ptr_type x = pool[y].left;
-        prepare<false, false>(x);
+        x = prepare(x);
         node_ptr_type b = pool[x].right;
 
         pool[y].left = b;
@@ -198,7 +209,7 @@ private:
     }
 
     static std::pair<node_ptr_type, node_ptr_type> split_last(node_ptr_type t) {
-        prepare<true, true>(t);
+        t = prepare(t);
         auto l = pool[t].left;
         auto r = pool[t].right;
     

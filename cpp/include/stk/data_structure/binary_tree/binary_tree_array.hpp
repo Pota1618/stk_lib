@@ -68,19 +68,19 @@ public:
     
     key_type& get(int64_t idx) {
         assert(0 <= idx && idx < size());
-        return pool[tree_type::get(root, idx)].key;
+        return pool[tree_type::get(pool.retain(root), idx)].key;
     }
     
     const key_type& get(int64_t idx) const {
         assert(0 <= idx && idx < size());
-        return pool[tree_type::get(root, idx)].key;
+        return pool[tree_type::get(pool.retain(root), idx)].key;
     }
     
     // idx 番目に要素を挿入
     basic_binary_tree_array insert(std::int64_t idx, const key_type& x) const
     requires (is_persistent) {
         assert(0 <= idx && idx <= size());
-        return basic_binary_tree_array(tree_type::insert(pool.clone(root), idx, pool.allocate(node_type(x))));
+        return basic_binary_tree_array(tree_type::insert(pool.retain(root), idx, pool.allocate(node_type(x))));
     }
     
     // idx 番目に要素を挿入
@@ -95,7 +95,7 @@ public:
     basic_binary_tree_array erase(int64_t idx) const
     requires (is_persistent) {
         assert(0 <= idx && idx < size());
-        return basic_binary_tree_array(tree_type::erase(pool.clone(root), idx));
+        return basic_binary_tree_array(tree_type::erase(pool.retain(root), idx));
     }
     
     // idx 番目の要素を削除
@@ -175,14 +175,14 @@ public:
     std::pair<basic_binary_tree_array, basic_binary_tree_array> split(std::int64_t k) const 
     requires (is_persistent) {
         assert(0 <= k && k <= size());
-        auto [tl, tr] = tree_type::split(pool.clone(root), k);
+        auto [tl, tr] = tree_type::split(pool.retain(root), k);
         return std::make_pair(basic_binary_tree_array(tl), basic_binary_tree_array(tr));
     }
     
     // 右側に配列を接続
-    basic_binary_tree_array merge(const basic_binary_tree_array& r) const
+    basic_binary_tree_array merge(basic_binary_tree_array arr) const
     requires (is_persistent) {
-        auto new_root = tree_type::merge(pool.clone(root), pool.clone(r.root));
+        auto new_root = tree_type::merge(pool.retain(root), std::exchange(arr.root, 0));
         return basic_binary_tree_array(new_root);
     }
     
@@ -190,7 +190,7 @@ public:
     basic_binary_tree_array slice(std::int64_t l, std::int64_t r) const
     requires (is_persistent) {
         if(l >= r) return basic_binary_tree_array();
-        auto [tl, tr] = tree_type::split(pool.clone(root), r);
+        auto [tl, tr] = tree_type::split(pool.retain(root), r);
         pool.free(tr);
         std::tie(tl, tr) = tree_type::split(tl, l);
         pool.free(tl);
@@ -200,24 +200,21 @@ public:
     // [l, r) を削除して arr を挿入
     basic_binary_tree_array replace(std::int64_t l, std::int64_t r, basic_binary_tree_array arr) const
     requires (is_persistent) {
-        auto [a, bc] = tree_type::split(pool.clone(root), l);
+        auto [a, bc] = tree_type::split(pool.retain(root), l);
         auto [b, c] = tree_type::split(bc, r - l);
 
         pool.free(b);
 
         auto m = std::exchange(arr.root, 0);
-
-        return basic_binary_tree_array(
-            tree_type::merge(tree_type::merge(a, m), c)
-        );
+        return basic_binary_tree_array(tree_type::merge(tree_type::merge(a, m), c));
     }
     
     // l に配列 arr を挿入
     basic_binary_tree_array insert(std::int64_t l, basic_binary_tree_array arr)
     requires (is_persistent) {
         assert(0 <= l && l <= size());
-        auto [orig_l, orig_r] = tree_type::split(pool.clone(root), l);
-        auto new_root = tree_type::merge(tree_type::merge(orig_l, pool.clone(arr.root)), orig_r);
+        auto [orig_l, orig_r] = tree_type::split(pool.retain(root), l);
+        auto new_root = tree_type::merge(tree_type::merge(orig_l, pool.retain(arr.root)), orig_r);
         return basic_binary_tree_array(new_root);
     }
     
@@ -235,7 +232,7 @@ private:
     
     inline node_ptr_type set_impl(std::int64_t idx, const key_type& x) const {
         assert(0 <= idx && idx < size());
-        auto new_root = tree_type::erase(pool.clone(root), idx);
+        auto new_root = tree_type::erase(pool.retain(root), idx);
         return tree_type::insert(new_root, idx, pool.allocate(node_type(x)));
     }
     
@@ -243,7 +240,7 @@ private:
         assert(0 <= l && l <= size() && 0 <= r && r <= size());
         if(l >= r) return pool.retain(root);
         node_ptr_type tl, tm, tr;
-        std::tie(tm, tr) = tree_type::split(pool.clone(root), r);
+        std::tie(tm, tr) = tree_type::split(pool.retain(root), r);
         std::tie(tl, tm) = tree_type::split(tm, l);
         pool.free(tm);
         return tree_type::merge(tl, tr);
@@ -258,7 +255,7 @@ private:
         }
 
         node_ptr_type nl, nm, nr;
-        std::tie(nl, nm) = tree_type::split(pool.clone(root), l);
+        std::tie(nl, nm) = tree_type::split(pool.retain(root), l);
 		std::tie(nm, nr) = tree_type::split(nm, r-l);
 		
         if constexpr (is_persistent) {
@@ -290,27 +287,28 @@ private:
 
         using MM = typename Node::map_monoid;
 
-        auto dfs = [&](auto&& dfs, node_ptr_type x, std::int64_t l, std::int64_t r) -> void {
+        auto dfs = [&](auto&& dfs, node_ptr_type x, std::int64_t l, std::int64_t r) -> node_ptr_type {
             // 完全被覆
             if (l == 0 && r == pool[x].size()) {
+                x = pool.writable(x);
                 if constexpr (reversible_binary_tree_concept<tree_type>) {
                     pool[x].map(f, false);
                 } else {
                     pool[x].map(f);
                 }
-                return;
+                return x;
             }
-
+            
             // 遅延伝播・子ノードの永続化
-            tree_type::template prepare<true, true>(x);
-
+            x = tree_type::prepare(x);
+            
             const auto nl = pool[x].left;
             const auto nr = pool[x].right;
             const std::int64_t k = pool[nl].size();
 
             // 左部分木
             if (l < k) {
-                dfs(dfs, nl, l, std::min(r, k));
+                pool[x].left = dfs(dfs, nl, l, std::min(r, k));
             }
 
             // 自身の要素
@@ -320,19 +318,15 @@ private:
 
             // 右部分木
             if (k + 1 < r) {
-                dfs(dfs, nr,
-                    std::max<std::int64_t>(0, l-k-1),
-                    r-k-1);
+                pool[x].right = dfs(dfs, nr, std::max<std::int64_t>(0, l-k-1), r-k-1);
             }
 
             // 区間積などの再計算
             tree_type::update(x);
+            return x;
         };
 
-        auto new_root = pool.clone(root);
-        dfs(dfs, new_root, l, r);
-
-        return new_root;
+        return dfs(dfs, pool.retain(root), l, r);
     }
 
     node_ptr_type reverse_impl(std::int64_t l, std::int64_t r) const 
@@ -341,7 +335,7 @@ private:
         if(l >= r) return pool.retain(root);
         
 		node_ptr_type nl, nm, nr;
-		std::tie(nl, nm) = tree_type::split(pool.clone(root), l);
+		std::tie(nl, nm) = tree_type::split(pool.retain(root), l);
 		std::tie(nm, nr) = tree_type::split(nm, r-l);
 		
 		pool[nm].map(node_type::lazy_monoid::e(), true);
