@@ -2,6 +2,13 @@
 
 色々なアルゴリズムやデータ構造を集めたヘッダーオンリーライブラリ。
 
+あんまりドキュメントを整備できていないのでサンプルを見てね。
+
+- `cpp/examples`
+- `cpp/tests/library_checker`
+
+に動くコードがあります。
+
 ## 今やってること
 
 永続二分木があまりに遅かったため、メモリプールを使用した実装に移行中。粗方完了。
@@ -41,49 +48,49 @@ duplicate_node を手動で行っていた部分が、pool.writeble(node_ptr) �
   - [x] 厳密な所有権ポリシーに従う実装
   - [x] reversible ノード
 - RBST
-  - [ ] 厳密な所有権ポリシーに従う実装
+  - [x] 厳密な所有権ポリシーに従う実装
 - 赤黒木
   - [ ] なにもできてない
 - データ構造 (永続を含む) の所有権ポリシー
   - [x] 配列
-  - [ ] 集合
+  - [x] 集合
   - [ ] 連想配列
 - その他
   - [x] ref count allocator
   - [ ] より良いテスト実行環境
 
-所有権回りの実装の関係で RBST が再び動かなくなった。
+map 以外すべてのテストをパス
 ```cpp
-// #include "tests/data_structure/binary_tree/randomized_tree/array.hpp"
-// #include "tests/data_structure/binary_tree/randomized_tree/lazy_array.hpp"
-// #include "tests/data_structure/binary_tree/randomized_tree/persistent_array.hpp"
-// #include "tests/data_structure/binary_tree/randomized_tree/persistent_lazy_array.hpp"
-// #include "tests/data_structure/binary_tree/randomized_tree/set.hpp"
-// #include "tests/data_structure/binary_tree/randomized_tree/persistent_set.hpp"
+#include "tests/data_structure/binary_tree/randomized_tree/array.hpp"
+#include "tests/data_structure/binary_tree/randomized_tree/lazy_array.hpp"
+#include "tests/data_structure/binary_tree/randomized_tree/persistent_array.hpp"
+#include "tests/data_structure/binary_tree/randomized_tree/persistent_lazy_array.hpp"
+#include "tests/data_structure/binary_tree/randomized_tree/set.hpp"
+#include "tests/data_structure/binary_tree/randomized_tree/persistent_set.hpp"
 
 #include "tests/data_structure/binary_tree/avl_tree/array.hpp"
 #include "tests/data_structure/binary_tree/avl_tree/lazy_array.hpp"
 #include "tests/data_structure/binary_tree/avl_tree/persistent_array.hpp"
 #include "tests/data_structure/binary_tree/avl_tree/persistent_lazy_array.hpp"
-// #include "tests/data_structure/binary_tree/avl_tree/set.hpp"
-// #include "tests/data_structure/binary_tree/avl_tree/persistent_set.hpp"
+#include "tests/data_structure/binary_tree/avl_tree/set.hpp"
+#include "tests/data_structure/binary_tree/avl_tree/persistent_set.hpp"
 
 // #include "tests/data_structure/binary_tree/avl_tree/map.hpp"
 
 int main() {
-    // stk::test::randomized_tree_array_test();
-    // stk::test::randomized_tree_lazy_array_test();
-    // stk::test::randomized_tree_persistent_array_test();
-    // stk::test::randomized_tree_persistent_lazy_array_test();
-    // stk::test::randomized_tree_set_test();
-    // stk::test::randomized_tree_persistent_set_test();
+    stk::test::randomized_tree_array_test();
+    stk::test::randomized_tree_lazy_array_test();
+    stk::test::randomized_tree_persistent_array_test();
+    stk::test::randomized_tree_persistent_lazy_array_test();
+    stk::test::randomized_tree_set_test();
+    stk::test::randomized_tree_persistent_set_test();
     
     stk::test::avl_tree_array_test();
     stk::test::avl_tree_lazy_array_test();
     stk::test::avl_tree_persistent_array_test();
     stk::test::avl_tree_persistent_lazy_array_test();
-    // stk::test::avl_tree_set_test();
-    // stk::test::avl_tree_persistent_set_test();
+    stk::test::avl_tree_set_test();
+    stk::test::avl_tree_persistent_set_test();
 
     // stk::test::avl_tree_map_test();
 }

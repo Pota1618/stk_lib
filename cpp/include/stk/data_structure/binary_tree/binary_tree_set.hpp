@@ -146,7 +146,7 @@ public:
     
     // lx <= key < rx を削除
     std::int64_t
-    erase(const key_type& lx, const key_type& rx) const requires (!is_persistent) {
+    erase(const key_type& lx, const key_type& rx) requires (!is_persistent) {
         auto it_l = lower_bound_impl(root, lx);
         auto it_r = lower_bound_impl(root, rx);
         return erase_index(it_l, it_r);
@@ -305,5 +305,41 @@ private:
     
 template <binary_tree_concept Tree>
 using binary_tree_multiset = basic_binary_tree_set<Tree, true>;
+
+} // namespace stk
+
+
+#include "internal/default_binary_tree.hpp"
+#include <type_traits>
+
+namespace stk {
+
+template <class T, bool Persistent = false>
+using ordered_set = basic_binary_tree_set<
+    std::conditional_t<Persistent,
+        internal::default_persistent_tree<T>,
+        internal::default_tree<T>
+    >, false>;
+    
+template <class T, bool Persistent = false>
+using ordered_multiset = basic_binary_tree_set<
+    std::conditional_t<Persistent,
+        internal::default_persistent_tree<T>,
+        internal::default_tree<T>
+    >, true>;
+    
+template <class M, bool Persistent = false>
+using foldable_ordered_set = basic_binary_tree_set<
+    std::conditional_t<Persistent,
+        internal::default_persistent_foldable_tree<M>,
+        internal::default_foldable_tree<M>
+    >, false>;
+    
+template <monoid_concept M, bool Persistent = false>
+using foldable_ordered_multiset = basic_binary_tree_set<
+    std::conditional_t<Persistent,
+        internal::default_persistent_foldable_tree<M>,
+        internal::default_foldable_tree<M>
+    >, true>;
 
 } // namespace stk
