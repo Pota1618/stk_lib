@@ -193,20 +193,24 @@ public:
     // [l, r) を複製
     basic_binary_tree_array slice(std::int64_t l, std::int64_t r) const
     requires (is_persistent) {
-        auto new_root = slice_impl(pool.retain(root), l, r);
-        return basic_binary_tree_array(new_root);
+        // auto new_root = slice_impl(pool.retain(root), l, r);
+        // return basic_binary_tree_array(new_root);
         
-        // if(l >= r) return basic_binary_tree_array();
-        // auto [tl, tr] = tree_type::split(pool.retain(root), r);
-        // pool.free(tr);
-        // std::tie(tl, tr) = tree_type::split(tl, l);
-        // pool.free(tl);
-        // return basic_binary_tree_array(tr);
+        if(l >= r) return basic_binary_tree_array();
+        auto [tl, tr] = tree_type::split(pool.retain(root), r);
+        pool.free(tr);
+        std::tie(tl, tr) = tree_type::split(tl, l);
+        pool.free(tl);
+        return basic_binary_tree_array(tr);
     }
     
     // [l, r) を削除して arr を挿入
     basic_binary_tree_array replace(std::int64_t l, std::int64_t r, basic_binary_tree_array arr) const
     requires (is_persistent) {
+        // assert(l < r);
+        // auto new_root = replace_impl(pool.retain(root), l, r, std::exchange(arr.root, nil));
+        // return basic_binary_tree_array(new_root);
+        
         auto [a, bc] = tree_type::split(pool.retain(root), l);
         auto [b, c] = tree_type::split(bc, r - l);
 
@@ -350,7 +354,9 @@ private:
 		return tree_type::merge(tree_type::merge(nl, nm), nr);
     }
     
-    node_ptr_type slice_impl(node_ptr_type t, std::int64_t l, std::int64_t r) const {
+    // 木構造を変更しない実装
+    node_ptr_type slice_impl(node_ptr_type t, std::int64_t l, std::int64_t r) const
+    requires (is_persistent) {
         if(l >= r) {
             pool.free(t);
             return nil;
@@ -388,6 +394,41 @@ private:
         a = slice_impl(a, l, k);
         b = slice_impl(b, 0, r-k-1);
         return tree_type::join(a, t, b);
+    }
+
+    // 木構造を変更しない実装
+    node_ptr_type replace_impl(node_ptr_type t, int64_t l, int64_t r, node_ptr_type m) const
+    requires (is_persistent) {
+        if (l == 0 && r == pool[t].size()) {
+            pool.free(t);
+            return m;
+        }
+
+        t = tree_type::prepare(t);
+
+        auto a = pool[t].left;
+        auto b = pool[t].right;
+        auto k = pool[a].size();
+
+        pool[t].left = pool[t].right = nil;
+
+        if (r <= k) {
+            a = replace_impl(a, l, r, m);
+            return tree_type::join(a, t, b);
+        }
+
+        if (k < l) {
+            b = replace_impl(b, l-k-1, r-k-1, m);
+            return tree_type::join(a, t, b);
+        }
+
+        // 置換区間が根の要素を含む
+        pool.free(t);
+
+        a = slice_impl(a, 0, l);
+        b = slice_impl(b, r-k-1, pool[b].size());
+
+        return tree_type::merge(tree_type::merge(a, m), b);
     }
 };
 

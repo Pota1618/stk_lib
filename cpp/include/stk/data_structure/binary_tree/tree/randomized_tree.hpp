@@ -88,6 +88,10 @@ public:
 		return merge(left.first, right.second); // [k][n-k-1]
 	}
 	
+	static node_ptr_type join(node_ptr_type l, node_ptr_type m, node_ptr_type r) {
+		return merge(merge(l, m), r);
+	}
+	
 	static node_ptr_type get(node_ptr_type t, int64_t k) {
         if(t == nil) return nil;
         t = prepare(t);
