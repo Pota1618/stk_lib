@@ -52,10 +52,16 @@ const pvector vec1 = vec0.erase(2, 4); // {0,1,4,5,6}
 
 何問か試した限り、AtCoder のような良心的な制約であれば、よほど狙い撃ちでギリギリをせめられない限り AC が取れると思います。
 
-Library Checker の [Persistent Range Affine Range Sum](https://judge.yosupo.jp/problem/persistent_range_affine_range_sum) が RBST で `1549ms/5000ms, 483.22 Mib` で通ったので、そこそこ頑張っている方だと思います。
+Library Checker の [Persistent Range Affine Range Sum](https://judge.yosupo.jp/problem/persistent_range_affine_range_sum) が `5000ms, 1024 Mib` 制限、現状の実装で
+|Tree|Time|Memory|備考|
+|-|-|-|-|
+|RBST|`1373 ms`|`483.21 Mib`|`has_lazy`フラグによるパスコピーの最適化未実装|
+|AVL|`1229 ms`|`547.42 Mib`|`has_lazy`の bit packing 未実装| 
+
+で通ったので、そこそこ頑張っている方だと思います。
 
 ## 技術的なお話
 
 現在内部で使われている木は乱択木 (RBST) です。データ構造に関して、木は抽象化されているので、現状実装している AVL 木であれば簡単に差し替えられます。詳しくは `cpp/include/data_structure/binary_tree/internal/default_binary_tree.hpp` をご覧ください。
 
-AVL 木がなぜか RBST より遅いです。これから考えます。赤黒木やその他の木もそのうち頑張って実装します。
+ずっと AVL 木がなぜか RBST より遅くて、いったんパスコピー最適化で逆転しましたが、また逆になるかもしれません。詳しい原因はこれから考えます。赤黒木やその他の木もそのうち頑張って実装します。
