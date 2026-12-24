@@ -265,4 +265,35 @@ struct query_split {
 	}
 };
 
+struct query_slice {
+	std::int64_t time;
+	std::int64_t l, r;
+	
+	using query_type = query_slice;
+	
+	template <class State>
+	static bool available(const State&) { return true; }
+	
+	template <class Context, class State>
+	static auto generate(Context& context, const State& state) {
+		auto [l, r] = context.rng.range(state.actual[state.time].size());
+		return query_type{ state.time, l, r };
+	}
+	
+	template <class Actual, class Expected, class Context>
+	void execute(std::vector<Actual>& actual, std::vector<Expected>& expected, Context& context) const {
+		context.cnt["persistent slice"] += 1;
+		const auto& A = actual[time];
+		const auto& B = expected[time];
+		
+		auto a0 = A.slice(l, r);
+		auto b0 = B.slice(l, r);
+		
+		assert(a0.size() == (std::int64_t)b0.size());
+		
+		actual.emplace_back(a0);
+		expected.emplace_back(b0);
+	}
+};
+
 } // namespace stk::test::array

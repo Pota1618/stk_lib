@@ -7,7 +7,7 @@
 // 1549ms/5000ms, 483.22 Mib
 int main() {
     using mint = stk::modint998244353;
-    using pvector = stk::lazy_vector<stk::range_affine_range_sum<mint>, true>;
+    using pvector = stk::lazy_tree_vector<stk::range_affine_range_sum<mint>, true>;
     
     int N, Q; std::cin >> N >> Q;
     std::vector<mint> vec;

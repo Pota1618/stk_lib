@@ -41,6 +41,10 @@ struct naive_array {
         );
     }
     
+    naive_array slice(size_type l, size_type r) const {
+        return naive_array(std::vector<T>(data_.begin() + l, data_.begin() + r));
+    }
+    
     const std::vector<T>& data() const { return data_; }
 };
 

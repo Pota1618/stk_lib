@@ -38,6 +38,8 @@ public:
 
     static std::pair<node_ptr_type, node_ptr_type> split(node_ptr_type node, int index) {
 		if (node == nil) return {nil, nil};
+        if (index == 0) return {nil, node};
+        if (index == pool[node].size()) return {node, nil};
         
         // 子を独立させる (両方をコピー)
         node = prepare(node);
@@ -205,6 +207,8 @@ private:
         }
 
         auto [rem, last] = split_last(r);
+        // pool[t].right = rem;
+        // return {balance(t), last};
         return {join(l, t, rem), last};
     }
 };

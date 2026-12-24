@@ -193,12 +193,15 @@ public:
     // [l, r) を複製
     basic_binary_tree_array slice(std::int64_t l, std::int64_t r) const
     requires (is_persistent) {
-        if(l >= r) return basic_binary_tree_array();
-        auto [tl, tr] = tree_type::split(pool.retain(root), r);
-        pool.free(tr);
-        std::tie(tl, tr) = tree_type::split(tl, l);
-        pool.free(tl);
-        return basic_binary_tree_array(tr);
+        auto new_root = slice_impl(pool.retain(root), l, r);
+        return basic_binary_tree_array(new_root);
+        
+        // if(l >= r) return basic_binary_tree_array();
+        // auto [tl, tr] = tree_type::split(pool.retain(root), r);
+        // pool.free(tr);
+        // std::tie(tl, tr) = tree_type::split(tl, l);
+        // pool.free(tl);
+        // return basic_binary_tree_array(tr);
     }
     
     // [l, r) を削除して arr を挿入
@@ -345,6 +348,46 @@ private:
 		pool[nm].map(node_type::lazy_monoid::e(), true);
 		
 		return tree_type::merge(tree_type::merge(nl, nm), nr);
+    }
+    
+    node_ptr_type slice_impl(node_ptr_type t, std::int64_t l, std::int64_t r) const {
+        if(l >= r) {
+            pool.free(t);
+            return nil;
+        }
+        
+        if(l == 0 && r == pool[t].size()) {
+            return t;
+        }
+        
+        t = tree_type::prepare(t);
+        
+        // [a個][1個][b個] に分ける
+        auto a = pool[t].left;
+        auto b = pool[t].right;
+        auto k = pool[a].size();
+        
+        // 同時に所有されてはこまるので、元は nil にしておく
+        pool[t].left = pool[t].right = nil;
+        
+        // a だけ残す
+        if (r <= k) {
+            pool.free(t);
+            pool.free(b);
+            return slice_impl(a, l, r);
+        }
+        
+        // b だけ残す
+        if (k < l) {
+            pool.free(t);
+            pool.free(a);
+            return slice_impl(b, l-k-1, r-k-1);
+        }
+        
+        // 両側を再帰的に探索
+        a = slice_impl(a, l, k);
+        b = slice_impl(b, 0, r-k-1);
+        return tree_type::join(a, t, b);
     }
 };
 

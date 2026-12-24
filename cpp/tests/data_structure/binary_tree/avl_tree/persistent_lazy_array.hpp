@@ -38,7 +38,8 @@ void avl_tree_persistent_lazy_array_test() {
 			stk::test::persistent_query<st::query_set<key_type, true>>,
 			stk::test::persistent_query<st::query_prod>,
 			stk::test::persistent_query<st::query_apply<lazy_type, true>>,
-			st::query_split
+			st::query_split,
+			st::query_slice
 		>;
 		
 		using context_type = st::lazy_array_context<map_monoid_type>;
@@ -87,7 +88,8 @@ void avl_tree_persistent_lazy_array_test() {
 			stk::test::persistent_query<st::query_prod>,
 			stk::test::persistent_query<st::query_apply<lazy_type, true>>,
 			stk::test::persistent_query<st::query_reverse<true>>,
-			st::query_split
+			st::query_split,
+			st::query_slice
 		>;
 		
 		using context_type = st::lazy_array_context<map_monoid_type>;
