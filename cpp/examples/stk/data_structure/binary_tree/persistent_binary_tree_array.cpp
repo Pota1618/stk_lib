@@ -7,7 +7,7 @@ void example_persistent_vector() {
     std::cout << "stk persistent vector example\n";
     
 	// 第二引数を true で永続性 (persistency) を有効化
-	using pvector = stk::vector<int, true>;
+	using pvector = stk::tree_vector<int, true>;
 	
 	const auto print_vector = [](const pvector& vec, int id) -> void {
         std::cout << id << ": ";
@@ -47,7 +47,7 @@ void example_persistent_vector_queries() {
     // 融合永続的反転可能遅延伝播平衡二分探索木配列
     // Confluently persistent reversible lazy balanced binary search tree-based array
     using map_monoid_type = stk::range_affine_range_sum<int>;
-    using pvector = stk::reversible_lazy_vector<map_monoid_type, true>;
+    using pvector = stk::reversible_lazy_tree_vector<map_monoid_type, true>;
     
     const auto print_vector = [](const pvector& vec, int id) -> void {
         std::cout << id << ": ";

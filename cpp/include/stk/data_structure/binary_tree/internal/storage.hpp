@@ -81,7 +81,8 @@ public:
             
             head = nodes[ptr].left;
 
-            nodes[ptr] = x;
+            std::destroy_at(&nodes[ptr]);
+            new (&nodes[ptr]) node_type(x);
             refs[ptr] = 1;
         }
 

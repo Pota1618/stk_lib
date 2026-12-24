@@ -6,7 +6,7 @@
 void example_vector() {
     std::cout << "stk::vector example\n";
     
-    stk::vector<int> vec;
+    stk::tree_vector<int> vec;
     
 	vec.insert(0, 3); // {3}
 	vec.insert(1, 8); // {3, 8}
@@ -30,7 +30,7 @@ void example_foldable_vector() {
     
     // stk/math/algebraic_structures.hpp
     using monoid_type = stk::add_monoid<int>;
-    stk::foldable_vector<monoid_type> vec = {0,1,2,3,4,5,6,7};
+    stk::foldable_tree_vector<monoid_type> vec = {0,1,2,3,4,5,6,7};
     
     std::cout << "3 + 4 + 5 + 6 = ";
     std::cout << vec.prod(3, 7) << std::endl;
@@ -43,7 +43,7 @@ void example_lazy_vector() {
     std::cout << "stk::lazy_vector example\n";
     
     using map_monoid_type = stk::range_affine_range_sum<int>;
-    stk::lazy_vector<map_monoid_type> vec = {0,1,2,3,4,5,6,7};
+    stk::lazy_tree_vector<map_monoid_type> vec = {0,1,2,3,4,5,6,7};
     
     // [3, 6) を x100
     vec.apply(3, 6, {100, 0});
@@ -60,7 +60,7 @@ void example_reversible_lazy_vector() {
     std::cout << "stk::reversible_lazy_vector example\n";
     
     using map_monoid_type = stk::range_affine_range_sum<int>;
-    stk::reversible_lazy_vector<map_monoid_type> vec = {0,1,2,3,4,5,6,7};
+    stk::reversible_lazy_tree_vector<map_monoid_type> vec = {0,1,2,3,4,5,6,7};
     vec.apply(3, 6, {100, 0});
     
     // [1, 5) を反転

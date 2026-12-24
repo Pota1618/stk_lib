@@ -355,28 +355,28 @@ private:
 
 namespace stk {
     template <class T, bool Persistent = false>
-    using vector = basic_binary_tree_array<
+    using tree_vector = basic_binary_tree_array<
         std::conditional_t<Persistent,
             internal::default_persistent_tree<T>,
             internal::default_tree<T>
         >>;
     
     template <monoid_concept M, bool Persistent = false>
-    using foldable_vector = basic_binary_tree_array<
+    using foldable_tree_vector = basic_binary_tree_array<
         std::conditional_t<Persistent,
             internal::default_persistent_foldable_tree<M>,
             internal::default_foldable_tree<M>
         >>;
 
     template <map_monoid_concept MM, bool Persistent = false>
-    using lazy_vector = basic_binary_tree_array<
+    using lazy_tree_vector = basic_binary_tree_array<
         std::conditional_t<Persistent,
             internal::default_persistent_lazy_tree<MM>,
             internal::default_lazy_tree<MM>
         >>;
     
     template <map_monoid_concept MM, bool Persistent = false>
-    using reversible_lazy_vector = basic_binary_tree_array<
+    using reversible_lazy_tree_vector = basic_binary_tree_array<
         std::conditional_t<Persistent,
             internal::default_persistent_reversible_lazy_tree<MM>,
             internal::default_reversible_lazy_tree<MM>

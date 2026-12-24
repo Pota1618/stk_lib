@@ -236,25 +236,25 @@ using reversible_lazy_avl_tree = basic_avl_tree<
 template <class T>
 using persistent_avl_tree = basic_avl_tree<
     avl_tree_node<T>, 
-    internal::monotonic_allocator<avl_tree_node<T>>
+    internal::reference_counting_allocator<avl_tree_node<T>>
 >;
 
 template <monoid_concept M>
 using persistent_foldable_avl_tree = basic_avl_tree<
     foldable_avl_tree_node<M>,
-    internal::monotonic_allocator<foldable_avl_tree_node<M>>
+    internal::reference_counting_allocator<foldable_avl_tree_node<M>>
 >;
 
 template <map_monoid_concept MM>
 using persistent_lazy_avl_tree = basic_avl_tree<
     lazy_avl_tree_node<MM>,
-    internal::monotonic_allocator<lazy_avl_tree_node<MM>>
+    internal::reference_counting_allocator<lazy_avl_tree_node<MM>>
 >;
 
 template <map_monoid_concept MM>
 using persistent_reversible_lazy_avl_tree = basic_avl_tree<
     reversible_lazy_avl_tree_node<MM>,
-    internal::monotonic_allocator<reversible_lazy_avl_tree_node<MM>>
+    internal::reference_counting_allocator<reversible_lazy_avl_tree_node<MM>>
 >;
 
 } // namespace stk

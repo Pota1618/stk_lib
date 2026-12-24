@@ -76,6 +76,23 @@ void avl_tree_map_test() {
 		
 		const auto test_func = stk::test::test_random_persistent_operations<map_type, naive_type, query_type, context_type, state_type>;
 		
+		// existing key insertions.
+		{
+			map_type mp;
+			for(int x : {2, 2}) {
+				mp = mp.set(x, 0);
+			}
+			assert(mp.size() == 1);
+		}
+		{
+			map_type mp;
+			for(int x : {2, 2}) {
+				mp = mp.insert(std::make_pair(x, 0)).first;
+			}
+			assert(mp.size() == 1);
+		}
+		
+		// random tests
         test_func({}, 123);
         {
 			std::map<key_type, value_type> mp;
