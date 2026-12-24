@@ -104,13 +104,15 @@ public:
         t = pool.writable(t);
         
         if constexpr (lazy_binary_tree_node_concept<node_type>) {
-            auto l = pool.writable(pool[t].left);
-            auto r = pool.writable(pool[t].right);
+            if(pool[t].has_lazy) {
+                auto l = pool.writable(pool[t].left);
+                auto r = pool.writable(pool[t].right);
 
-            pool[t].left = l;
-            pool[t].right = r;
-            
-            pool[t].propagate(pool[l], pool[r]);
+                pool[t].left = l;
+                pool[t].right = r;
+                
+                pool[t].propagate(pool[l], pool[r]);
+            }
         }
         
         return t;

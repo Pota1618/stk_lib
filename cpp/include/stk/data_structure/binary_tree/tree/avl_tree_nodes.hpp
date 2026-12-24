@@ -76,13 +76,16 @@ struct lazy_avl_tree_node {
     lazy_type lazy;
     node_ptr_type left, right;
     std::int64_t subtree_info;
+	
+	// TODO : has_lazy の subtree info への埋め込み
+	bool has_lazy;
     
     constexpr lazy_avl_tree_node() : 
         key(key_monoid::e()), prod(key_monoid::e()), lazy(lazy_monoid::e()),
-        left(0), right(0), subtree_info(0) {}
+        left(0), right(0), subtree_info(0), has_lazy(false) {}
     constexpr lazy_avl_tree_node(const key_type& x) : 
         key(x), prod(x), lazy(lazy_monoid::e()),
-        left(0), right(0), subtree_info(0b1000001) {}
+        left(0), right(0), subtree_info(0b1000001), has_lazy(false) {}
     
     inline std::int64_t size() const { return subtree_info >> 6; }
     inline std::int8_t height() const { return subtree_info & 0b111111; }
@@ -102,12 +105,14 @@ struct lazy_avl_tree_node {
 		key = MM::mapping(f, key);
 		prod = MM::mapping(MM::power(f, size()), prod);
 		lazy = MM::lazy_monoid::op(f, lazy);
+		has_lazy = true;
 	}
     
     void propagate(node_type& left, node_type& right) {
 		if(left.size() != 0) left.map(lazy);
 		if(right.size() != 0) right.map(lazy);
 		lazy = MM::lazy_monoid::e();
+		has_lazy = false;
 	}
 };
 

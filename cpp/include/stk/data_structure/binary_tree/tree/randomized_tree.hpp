@@ -88,8 +88,12 @@ public:
 		return merge(left.first, right.second); // [k][n-k-1]
 	}
 	
+	// RBST ならこれでいいはず
 	static node_ptr_type join(node_ptr_type l, node_ptr_type m, node_ptr_type r) {
-		return merge(merge(l, m), r);
+		pool[m].left = l;
+		pool[m].right = r;
+		update(m);
+		return m;
 	}
 	
 	static node_ptr_type get(node_ptr_type t, int64_t k) {
