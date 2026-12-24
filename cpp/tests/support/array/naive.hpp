@@ -45,6 +45,14 @@ struct naive_array {
         return naive_array(std::vector<T>(data_.begin() + l, data_.begin() + r));
     }
     
+    naive_array replace(size_type l, size_type r, const naive_array& other) const {
+        std::vector<T> res(data_.begin(), data_.begin() + l);
+        for(const auto& x : other.data_) res.emplace_back(x);
+        std::vector<T> right(data_.begin() + r, data_.end());
+        for(const auto& x : right) res.emplace_back(x);
+        return naive_array(res);
+    } 
+    
     const std::vector<T>& data() const { return data_; }
 };
 

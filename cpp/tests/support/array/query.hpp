@@ -36,9 +36,11 @@ struct query_insert {
 	std::pair<Actual, Expected> execute(Actual& actual, Expected& expected, Context& context) const 
 	requires is_persistent {
 		context.cnt["persistent insert"] += 1;
-		Expected dup = expected;
-		dup.insert(pos, val);
-		return std::make_pair(actual.insert(pos, val), dup);
+		auto a = actual.insert(pos, val);
+		Expected b = expected;
+		b.insert(pos, val);
+		assert(a.size() == (int64_t)b.size());
+		return std::make_pair(a, b);
 	}
 };
 
@@ -288,6 +290,40 @@ struct query_slice {
 		
 		auto a0 = A.slice(l, r);
 		auto b0 = B.slice(l, r);
+		
+		assert(a0.size() == (std::int64_t)b0.size());
+		
+		actual.emplace_back(a0);
+		expected.emplace_back(b0);
+	}
+};
+
+struct query_replace {
+	std::int64_t time, time2;
+	std::int64_t l, r;
+	
+	using query_type = query_replace;
+	
+	template <class State>
+	static bool available(const State&) { return true; }
+	
+	template <class Context, class State>
+	static auto generate(Context& context, const State& state) {
+		auto [l, r] = context.rng.range(state.actual[state.time].size());
+		auto time2 = context.rng.integer((std::int64_t)0, state.history_size);
+		return query_type{ state.time, time2, l, r };
+	}
+	
+	template <class Actual, class Expected, class Context>
+	void execute(std::vector<Actual>& actual, std::vector<Expected>& expected, Context& context) const {
+		context.cnt["persistent replace"] += 1;
+		const auto& A = actual[time];
+		const auto& B = expected[time];
+		
+		if(B.size() >= 5000 || expected[time2].size() >= 5000) return;
+		
+		auto a0 = A.replace(l, r, actual[time2]);
+		auto b0 = B.replace(l, r, expected[time2]);
 		
 		assert(a0.size() == (std::int64_t)b0.size());
 		

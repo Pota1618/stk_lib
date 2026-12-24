@@ -193,31 +193,31 @@ public:
     // [l, r) を複製
     basic_binary_tree_array slice(std::int64_t l, std::int64_t r) const
     requires (is_persistent) {
-        // auto new_root = slice_impl(pool.retain(root), l, r);
-        // return basic_binary_tree_array(new_root);
+        auto new_root = slice_impl(pool.retain(root), l, r);
+        return basic_binary_tree_array(new_root);
         
-        if(l >= r) return basic_binary_tree_array();
-        auto [tl, tr] = tree_type::split(pool.retain(root), r);
-        pool.free(tr);
-        std::tie(tl, tr) = tree_type::split(tl, l);
-        pool.free(tl);
-        return basic_binary_tree_array(tr);
+        // if(l >= r) return basic_binary_tree_array();
+        // auto [tl, tr] = tree_type::split(pool.retain(root), r);
+        // pool.free(tr);
+        // std::tie(tl, tr) = tree_type::split(tl, l);
+        // pool.free(tl);
+        // return basic_binary_tree_array(tr);
     }
     
     // [l, r) を削除して arr を挿入
     basic_binary_tree_array replace(std::int64_t l, std::int64_t r, basic_binary_tree_array arr) const
     requires (is_persistent) {
-        // assert(l < r);
-        // auto new_root = replace_impl(pool.retain(root), l, r, std::exchange(arr.root, nil));
-        // return basic_binary_tree_array(new_root);
+        assert(l <= r);
+        auto new_root = replace_impl(pool.retain(root), l, r, std::exchange(arr.root, nil));
+        return basic_binary_tree_array(new_root);
         
-        auto [a, bc] = tree_type::split(pool.retain(root), l);
-        auto [b, c] = tree_type::split(bc, r - l);
+        // auto [a, bc] = tree_type::split(pool.retain(root), l);
+        // auto [b, c] = tree_type::split(bc, r - l);
 
-        pool.free(b);
+        // pool.free(b);
 
-        auto m = std::exchange(arr.root, 0);
-        return basic_binary_tree_array(tree_type::merge(tree_type::merge(a, m), c));
+        // auto m = std::exchange(arr.root, 0);
+        // return basic_binary_tree_array(tree_type::merge(tree_type::merge(a, m), c));
     }
     
     // l に配列 arr を挿入
@@ -375,6 +375,7 @@ private:
         
         // 同時に所有されてはこまるので、元は nil にしておく
         pool[t].left = pool[t].right = nil;
+        tree_type::update(t);
         
         // a だけ残す
         if (r <= k) {
@@ -411,6 +412,7 @@ private:
         auto k = pool[a].size();
 
         pool[t].left = pool[t].right = nil;
+        tree_type::update(t);
 
         if (r <= k) {
             a = replace_impl(a, l, r, m);
