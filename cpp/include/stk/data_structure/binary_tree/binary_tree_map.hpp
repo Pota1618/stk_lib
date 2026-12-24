@@ -278,11 +278,11 @@ private:
 
 namespace stk {
 
-template <class Key, class Value, bool Persistent>
+template <class Key, class Value, bool Persistent = false>
 using ordered_map = basic_binary_tree_map<
 	std::conditional_t<Persistent,
-		internal::default_persistent_tree<std::pair<Key, Value>>,
-		internal::default_tree<std::pair<Key, Value>>
+		internal::default_persistent_tree<std::pair<const Key, Value>>,
+		internal::default_tree<std::pair<const Key, Value>>
 	>>;
 
 }
