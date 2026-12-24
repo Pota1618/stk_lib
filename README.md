@@ -11,9 +11,12 @@
 
 に動くコードがあります。
 
-## 競技プログラマーの夢
+## 幻のデータ構造？
 
 ### **融合永続的反転可能遅延伝播平衡二分探索木配列**
+
+とにかくこれを使いやすい形で、かつ現実的な速度で提供するのが今の第一の目標です。これを基底として多くの問題が解けるからです。
+
 英語に無理やり訳すと Confluently persistent reversible lazy balanced binary search tree-based array です。つまり、以下のクエリを大体 $O(\log N)$ で処理できるということです。
 
 - 任意の配列の区間からの同じまたは別の配列への挿入・上書き (insert/replace)
@@ -26,56 +29,31 @@
 
 配列に関して機能を盛りに持ったものである代わりに、現実的にはなかなか定数も実装も重く、**多くの競技プログラミング入門者にとっての夢の代物**です。
 
-### 完全永続畳込可能順序付集合
+### 完全永続畳込可能順序付集合 & 完全永続順序付連想配列
 
-ほとんど副産物ですが、ごくまれに欲しくなる集合・多重集合も誕生しました。おなじみのもっと無駄に長くてまがまがしい名前募集中です。
+ほとんど副産物ですが、ごくまれに欲しくなる集合・多重集合・連想配列ももちろん完全永続対応しました。
 
-### 実際の速度感と技術的なお話
+例えば [こんな問題](https://atcoder.jp/contests/abc339/tasks/abc339_g) が解けます。完全永続畳込可能順序付集合で i 個目まで入れた状態をすべての i で構築して、適切に X 以下の総和を求めればよいです。
 
-何問か試した限り、AtCoder のような良心的な制約であれば、よほど狙い撃ちでギリギリをせめられない限り AC が取れると思います。
+もっと無駄に長くてまがまがしい名前募集中です。
 
-Library Checker の [Persistent Range Affine Range Sum](https://judge.yosupo.jp/problem/persistent_range_affine_range_sum) が `1549ms/5000ms, 483.22 Mib` で通ったので、そこそこ頑張っている方だと思います。
+## ほかのライブラリとの比較
 
-最初はすべて `shared_ptr` でしたが、それでは永続データ構造が遅すぎて軒並み TLE となったため、今は参照カウントベースの自前メモリアロケータで動いています。最大で六割くらい高速化しました。
+[こちら](./docs/comparison.md)
 
-ちなみに今の中の木構造は **乱択平衡二分木 (通称 RBST)** です。木構造部分は抽象化されているので、今あるものだと AVL 木には簡単に差し替えられます。詳しくは `cpp/include/data_structure/binary_tree/internal/default_binary_tree.hpp` をご覧ください。
 
-### 利用規約的なところ
+## 利用規約的なところ
 特別細かい縛りは設けませんが、できれば Twitter とか YouTube 宣伝してください。商用利用されるとバグったときに責任とれないので禁止しておきます。
 
 個人の非商用の競技プログラミング用途には自由に使ってください。ただしバグが原因でレートが削られても責任はとれません。提出コードの中になんかのリンクとかおいてくれるとうれしいです。
 
-C++ の標準ライブラリ以外にはひとつも依存していません。AI にすら一切リポジトリに触れさせない縛りで楽しんでいます。自分で考えて書くのが楽しみなので、そうする理由がないといったほうが正確です。（細かい仕様調べとかくらいには使ってます）
+C++ の標準ライブラリ以外にはひとつも依存していません。AI にすら一切リポジトリに触れさせない縛りで楽しんでいます。自分で考えて書くのが楽しみなので、そうする理由がないといったほうが正確です。つまるところ、AtCoder の AI 規約にひっかかることはまずないはずです。
 
 ## 今やってること
 
 永続二分木があまりに遅かったため、メモリプールを使用した実装に移行中。粗方完了。
-
-ざっくり次のようなことを実装している。
-|操作|非永続|永続・履歴全保存|永続・参照カウント式|所有権の扱い|
-|-|-|-|-|-|
-|`allocate(t)`|領域再利用|末尾追加|領域再利用|-|
-|`retain(t)`|不要(所有権の複製自体を禁止)|何もしない|参照数増加|参照を1つ増やす|
-|`free(t)`|遅延解放|何もしない|参照数減少|参照を1つ消費する|
-|`writable(t)`|そのまま返す|複製|COW|参照を消費し、書き換え可能な参照を返す|
-|`clone(t)`|そのまま返す|複製|複製|
-|`operator[](t)`|ノード参照|ノード参照|ノード参照|
-
-|関数|所有権の扱い|
-|-|-|
-|split(t, k)|1つ消費し、2つ返す|
-|merge(l, r)|2つ消費し、1つ返す|
-|prod(t, l, r)|参照を借りるだけ|
-
-＊COW ... Copy on Write. 参照カウントが 1、つまり他からの参照がない場合、コピーせずにそれを直接書き換えること。
-
-それぞれ
-
-- `unique_allocator`
-- `monotonic_allocator`
-- `reference_count_allocator`
-  
-と呼ぶことにする
+イテレータ周りがまだ標準要件を満たしきれていないので、そのうち改修。
+データ構造のインターフェースを整備中。大量に残っている古い命名規則もそのうち直す。
 
 ## 現在の実装状況
 
@@ -92,12 +70,12 @@ duplicate_node を手動で行っていた部分が、pool.writeble(node_ptr) �
 - データ構造 (永続を含む) の所有権ポリシー
   - [x] 配列
   - [x] 集合
-  - [ ] 連想配列
+  - [x] 連想配列
 - その他
   - [x] ref count allocator
   - [ ] より良いテスト実行環境
 
-map 以外すべてのテストをパス
+すべてのテストをパス
 ```cpp
 #include "tests/data_structure/binary_tree/randomized_tree/array.hpp"
 #include "tests/data_structure/binary_tree/randomized_tree/lazy_array.hpp"
@@ -105,6 +83,7 @@ map 以外すべてのテストをパス
 #include "tests/data_structure/binary_tree/randomized_tree/persistent_lazy_array.hpp"
 #include "tests/data_structure/binary_tree/randomized_tree/set.hpp"
 #include "tests/data_structure/binary_tree/randomized_tree/persistent_set.hpp"
+#include "tests/data_structure/binary_tree/randomized_tree/map.hpp"
 
 #include "tests/data_structure/binary_tree/avl_tree/array.hpp"
 #include "tests/data_structure/binary_tree/avl_tree/lazy_array.hpp"
@@ -112,8 +91,7 @@ map 以外すべてのテストをパス
 #include "tests/data_structure/binary_tree/avl_tree/persistent_lazy_array.hpp"
 #include "tests/data_structure/binary_tree/avl_tree/set.hpp"
 #include "tests/data_structure/binary_tree/avl_tree/persistent_set.hpp"
-
-// #include "tests/data_structure/binary_tree/avl_tree/map.hpp"
+#include "tests/data_structure/binary_tree/avl_tree/map.hpp"
 
 int main() {
     stk::test::randomized_tree_array_test();
@@ -122,6 +100,7 @@ int main() {
     stk::test::randomized_tree_persistent_lazy_array_test();
     stk::test::randomized_tree_set_test();
     stk::test::randomized_tree_persistent_set_test();
+    stk::test::randomized_tree_map_test();
     
     stk::test::avl_tree_array_test();
     stk::test::avl_tree_lazy_array_test();
@@ -129,33 +108,8 @@ int main() {
     stk::test::avl_tree_persistent_lazy_array_test();
     stk::test::avl_tree_set_test();
     stk::test::avl_tree_persistent_set_test();
-
-    // stk::test::avl_tree_map_test();
+    stk::test::avl_tree_map_test();
 }
-```
-
-## 将来実装予定
-
-あったほうが効率よくなるけれど、詰め込みすぎると一つのクラスで分岐してすべきかどうか怪しくなっているとかいろんな理由でとりあえず保留しているもの。
-
-### lazy がある場合のコピーなし get()
-
-大体これでできるはず
-
-```cpp
-static value_type get(node_id t, int k, lazy_type acc) {
-      const auto& nd = pool[t];
-
-      if (is_leaf(t))
-          return mapping(acc, nd.value);
-
-      acc = composition(acc, nd.lazy);
-
-      auto s = pool[nd.left].size;
-
-      if (k < s) return get(nd.left, k, acc);
-      else return get(nd.right, k - s, acc);
-  }
 ```
 
 ## 所有権とかそのポリシーとかの話

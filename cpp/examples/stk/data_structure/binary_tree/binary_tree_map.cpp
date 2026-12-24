@@ -4,8 +4,8 @@
 #include <iostream>
 #include <string>
 
-void example_ordered_set() {
-	std::cout << "stk::ordered_set example\n";
+void example_ordered_map() {
+	std::cout << "stk::ordered_map example\n";
 	// std::map と同様 key, value の型を入れる
 	stk::ordered_map<std::string, int> mp;
 	
@@ -52,7 +52,7 @@ void example_ordered_set() {
 	}
 }
 
-void example_persistent_ordered_set() {
+void example_persistent_ordered_map() {
 	std::cout << "stk persistent ordered map example\n";
 	
 	// 第三引数を true で永続性を有効化
@@ -90,6 +90,6 @@ void example_persistent_ordered_set() {
 }
 
 int main() {
-	example_ordered_set();
-	example_persistent_ordered_set();
+	example_ordered_map();
+	example_persistent_ordered_map();
 }
