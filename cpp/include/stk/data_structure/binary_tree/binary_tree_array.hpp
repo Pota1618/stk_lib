@@ -140,14 +140,14 @@ public:
     
     // [l, r) 番目の積
     key_type prod(std::int64_t l, std::int64_t r) const 
-    requires (is_foldable && is_persistent)  {
+    requires (is_foldable && is_persistent) {
         // internal::allocator_rollback rollback(pool);
         return prod_impl(l, r).second;
     }
     
     // [l, r) 番目の積
     key_type prod(std::int64_t l, std::int64_t r) 
-    requires (is_foldable && !is_persistent)  {
+    requires (is_foldable && !is_persistent) {
         auto [new_root, res] = prod_impl(l, r);
         root = new_root;
         return res;

@@ -51,7 +51,7 @@ public:
     void operator--() { assert(0 < idx); --idx; }
     // const 参照しか返さない
     // node_type::key_type& operator*() { return ptr->get(idx); }
-    const node_type::key_type& operator*() const { return ptr->get(idx); }
+    node_type::key_type operator*() const { return ptr->get(idx); }
     
     std::int64_t get_idx() const { return idx; }
 };

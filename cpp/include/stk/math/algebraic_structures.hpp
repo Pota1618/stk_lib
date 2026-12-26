@@ -67,6 +67,8 @@ struct affine_monoid {
 
 template<monoid_concept M1, monoid_concept M2>
 struct product_monoid {
+	using first_type = M1;
+	using second_type = M2;
 	using value_type = std::pair<
 		typename M1::value_type,
 		typename M2::value_type
@@ -77,8 +79,31 @@ struct product_monoid {
 	static T e() { return std::make_pair(M1::e(), M2::e()); }
 	static T op(const T& a, const T& b) {
 		return std::make_pair(
-			M1::op(b.first, a.first),
-			M2::op(b.second, a.second)
+			M1::op(a.first, b.first),
+			M2::op(a.second, b.second)
+		);
+	}
+};
+
+
+template<map_monoid_concept M1, map_monoid_concept M2>
+struct product_map_monoid {
+	using first_type = M1;
+	using second_type = M2;
+	using data_monoid = product_monoid<typename M1::data_monoid, typename M2::data_monoid>;
+	using lazy_monoid = product_monoid<typename M1::lazy_monoid, typename M2::lazy_monoid>;
+	
+	static data_monoid::value_type mapping(const lazy_monoid::value_type& f, const data_monoid::value_type& x) {
+		return std::make_pair(
+			M1::mapping(f.first, x.first),
+			M2::mapping(f.second, x.second)
+		);
+	}
+	
+	static lazy_monoid::value_type power(const lazy_monoid::value_type& f, int p) {
+		return std::make_pair(
+			M1::power(f.first, p),
+			M2::power(f.second, p)
 		);
 	}
 };
