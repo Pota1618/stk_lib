@@ -12,7 +12,7 @@
 
 ## [Luzhiled's Library](https://ei1333.github.io/library/)
 
-今これを書いているときに AI に教えてもらいました。正直これでよかったという結論になることを恐れましたが、よくよく見てみると設計と使い勝手で少し部がある分がある気がします。
+今これを書いているときに AI に教えてもらいました。正直これでよかったという結論になることを恐れましたが、よくよく見てみると設計と使い勝手で少し分がある気がします。
 
 本ライブラリは、永続集合・永続連想配列をサポートしますが、上記のライブラリにはない気がします。木構造を抽象化し、データ構造をラッパーとして実装することによる利点だと思います。また、そうすることで RBST 以外への差し替えは比較的容易です。AVL 木もありますので試してみてください。
 
@@ -53,10 +53,10 @@ const pvector vec1 = vec0.erase(2, 4); // {0,1,4,5,6}
 何問か試した限り、AtCoder のような良心的な制約であれば、よほど狙い撃ちでギリギリをせめられない限り AC が取れると思います。
 
 Library Checker の [Persistent Range Affine Range Sum](https://judge.yosupo.jp/problem/persistent_range_affine_range_sum) が `5000ms, 1024 Mib` 制限、現状の実装で
-|Tree|Time|Memory|備考|
-|-|-|-|-|
-|RBST|`1373 ms`|`483.21 Mib`|`has_lazy`フラグによるパスコピーの最適化未実装|
-|AVL|`1229 ms`|`547.42 Mib`|`has_lazy`の bit packing 未実装| 
+|Tree|Time|Memory|
+|-|-|-|
+|RBST|`1028 ms`|`483.24 Mib`|
+|AVL|`1488 ms`|`483.54 Mib`|
 
 で通ったので、そこそこ頑張っている方だと思います。
 
@@ -64,4 +64,4 @@ Library Checker の [Persistent Range Affine Range Sum](https://judge.yosupo.jp/
 
 現在内部で使われている木は乱択木 (RBST) です。データ構造に関して、木は抽象化されているので、現状実装している AVL 木であれば簡単に差し替えられます。詳しくは `cpp/include/data_structure/binary_tree/internal/default_binary_tree.hpp` をご覧ください。
 
-ずっと AVL 木がなぜか RBST より遅くて、いったんパスコピー最適化で逆転しましたが、また逆になるかもしれません。詳しい原因はこれから考えます。赤黒木やその他の木もそのうち頑張って実装します。
+ずっと AVL 木がなぜか RBST より遅いです。詳しい原因はこれから考えます。赤黒木やその他の木もそのうち頑張って実装します。

@@ -22,7 +22,7 @@ concept binary_tree_node_concept = requires (
 template <class Node>
 concept reversible_binary_tree_node_concept = binary_tree_node_concept<Node> &&
 requires (Node node) { 
-	requires std::same_as<decltype(node.rev), bool>;
+	// requires std::same_as<decltype(node.rev), bool>;
 	{ Node::is_key_monoid_commutative } -> std::convertible_to<bool>;
 	requires (
 		Node::is_key_monoid_commutative !=

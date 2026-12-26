@@ -183,7 +183,7 @@ public:
                 t = pool[t].right;
             }
         }
-        assert(false);        
+        assert(false);      
     }
     
     // lx <= key < rx である key の個数

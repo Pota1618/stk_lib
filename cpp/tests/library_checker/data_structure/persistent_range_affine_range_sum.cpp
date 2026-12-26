@@ -4,7 +4,12 @@
 
 #include <iostream>
 
-// 1549ms/5000ms, 483.22 Mib
+/*
+|Tree|Time|Memory|
+|-|-|-|
+|RBST|`1028 ms`|`483.24 Mib`|
+|AVL|`1488 ms`|`483.54 Mib`|
+*/
 int main() {
     using mint = stk::modint998244353;
     using pvector = stk::lazy_tree_vector<stk::range_affine_range_sum<mint>, true>;

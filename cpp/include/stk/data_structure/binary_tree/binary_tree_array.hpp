@@ -70,14 +70,117 @@ public:
     iterator_type begin() const { return iterator_type(0, this); }
     iterator_type end() const { return iterator_type(size(), this); }
     
-    key_type& get(int64_t idx) {
+    // key_type& get(int64_t idx) {
+    //     assert(0 <= idx && idx < size());
+    //     return pool[tree_type::get(pool.retain(root), idx)].key;
+    // }
+    
+    const key_type get(int64_t idx) const {
         assert(0 <= idx && idx < size());
-        return pool[tree_type::get(pool.retain(root), idx)].key;
+        if constexpr (is_lazy && is_reversible)
+            return get_reversible_lazy_impl(root, idx);
+        else if constexpr (is_lazy)
+            return get_lazy_impl(root, idx);
+        else
+            return get_impl(root, idx);
     }
     
-    const key_type& get(int64_t idx) const {
-        assert(0 <= idx && idx < size());
-        return pool[tree_type::get(pool.retain(root), idx)].key;
+    static key_type get_impl(node_ptr_type t, std::int64_t k) {
+        assert(0 <= k && k < pool[t].size());
+
+        while (true) {
+            auto& nd = pool[t];
+
+            auto l = nd.left;
+            auto r = nd.right;
+
+            const auto sz = pool[l].size();
+
+            if (sz == k) {
+                return nd.key;
+            }
+
+            if (k < sz) {
+                t = l;
+            } else {
+                k -= sz + 1;
+                t = r;
+            }
+        }
+    }
+    
+    static key_type get_lazy_impl(node_ptr_type t, std::int64_t k)
+    requires (is_lazy) {
+        using MM = typename node_type::map_monoid;
+        using LM = typename node_type::lazy_monoid;
+
+        assert(0 <= k && k < pool[t].size());
+
+        auto f = LM::e();
+
+        while (true) {
+            auto& nd = pool[t];
+
+            auto l = nd.left;
+            auto r = nd.right;
+
+            const auto sz = pool[l].size();
+
+            if (sz == k) {
+                return MM::mapping(f, nd.key);
+            }
+
+            // 子ノードに伝播すべき情報の累積
+            if (nd.has_lazy()) {
+                f = LM::op(f, nd.lazy);
+            }
+
+            if (k < sz) {
+                t = l;
+            } else {
+                k -= sz + 1;
+                t = r;
+            }
+        }
+    }
+    
+    static key_type get_reversible_lazy_impl(node_ptr_type t, std::int64_t k)
+    requires (is_reversible && is_lazy) {
+        using MM = typename node_type::map_monoid;
+        using LM = typename node_type::lazy_monoid;
+
+        assert(0 <= k && k < pool[t].size());
+
+        auto f = LM::e();
+        bool flip = false;
+
+        while (true) {
+            auto& nd = pool[t];
+
+            auto l = nd.left;
+            auto r = nd.right;
+
+            if (flip) std::swap(l, r);
+
+            const auto sz = pool[l].size();
+
+            if (sz == k) {
+                return MM::mapping(f, nd.key);
+            }
+
+            // 子ノードに伝播すべき情報の累積
+            if (nd.has_lazy()) {
+                f = LM::op(f, nd.lazy);
+                flip ^= nd.rev();
+            }
+
+            if (k < sz) {
+                t = l;
+            } else {
+                k -= sz + 1;
+                t = r;
+            }
+        }
     }
     
     // idx 番目に要素を挿入
@@ -195,13 +298,6 @@ public:
     requires (is_persistent) {
         auto new_root = slice_impl(pool.retain(root), l, r);
         return basic_binary_tree_array(new_root);
-        
-        // if(l >= r) return basic_binary_tree_array();
-        // auto [tl, tr] = tree_type::split(pool.retain(root), r);
-        // pool.free(tr);
-        // std::tie(tl, tr) = tree_type::split(tl, l);
-        // pool.free(tl);
-        // return basic_binary_tree_array(tr);
     }
     
     // [l, r) を削除して arr を挿入
@@ -210,14 +306,6 @@ public:
         assert(l <= r);
         auto new_root = replace_impl(pool.retain(root), l, r, std::exchange(arr.root, nil));
         return basic_binary_tree_array(new_root);
-        
-        // auto [a, bc] = tree_type::split(pool.retain(root), l);
-        // auto [b, c] = tree_type::split(bc, r - l);
-
-        // pool.free(b);
-
-        // auto m = std::exchange(arr.root, 0);
-        // return basic_binary_tree_array(tree_type::merge(tree_type::merge(a, m), c));
     }
     
     // l に配列 arr を挿入
@@ -343,12 +431,15 @@ private:
     node_ptr_type reverse_impl(std::int64_t l, std::int64_t r) const 
     requires (is_reversible) {
         assert(0 <= l && l <= size() && 0 <= r && r <= size());
+        
         if(l >= r) return pool.retain(root);
         
 		node_ptr_type nl, nm, nr;
 		std::tie(nl, nm) = tree_type::split(pool.retain(root), l);
 		std::tie(nm, nr) = tree_type::split(nm, r-l);
 		
+        // split の戻り値は所有権があるが、所有者が複数ある可能性もあるので、書き換えられることを保証する
+        nm = pool.writable(nm);
 		pool[nm].map(node_type::lazy_monoid::e(), true);
 		
 		return tree_type::merge(tree_type::merge(nl, nm), nr);

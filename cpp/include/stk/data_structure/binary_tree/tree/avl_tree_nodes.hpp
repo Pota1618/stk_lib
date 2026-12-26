@@ -15,47 +15,45 @@ struct avl_tree_node {
     using node_ptr_type = std::int64_t;
     key_type key;
     node_ptr_type left, right;
-    std::int64_t subtree_info; // [size][height] = [56 bit][6 bit]
+    std::int64_t subtree_info; // [size][rev][has_lazy][height] = [56 bits][1 bit][1 bit][6 bits]
     
+	inline static constexpr int64_t has_lazy_mask = 0b1'000'000;
+	inline static constexpr int64_t rev_mask = 0b10'000'000;
+	
     constexpr avl_tree_node()
         : key(T()), left(0), right(0), subtree_info(0) {}
     constexpr avl_tree_node(const key_type& x)
         : key(x), left(0), right(0), subtree_info(0b1000001) {}
     
-    inline std::int64_t size() const { return subtree_info >> 6; }
-    inline std::int8_t height() const { return subtree_info & 0b111111; }
-    
+    inline std::int64_t size() const { return subtree_info >> 8; }
+    inline std::int8_t height() const { return subtree_info & 0b111'111; }
+	
     inline void update(const node_type& left, const node_type& right) {
-        subtree_info = ((left.size() + 1 + right.size()) << 6) | 
+		subtree_info &= has_lazy_mask | rev_mask;
+        subtree_info |= ((left.size() + 1 + right.size()) << 8) | 
                         (1 + std::max(left.height(), right.height()));
     }
 };
 
 template <monoid_concept M>
-struct foldable_avl_tree_node {
+struct foldable_avl_tree_node : public avl_tree_node<typename M::value_type> {
+	using base_type = avl_tree_node<typename M::value_type>;
     using key_monoid = M;
 	using key_type = M::value_type;
     using node_type = foldable_avl_tree_node;
     using node_ptr_type = std::int64_t;
-    key_type key;
     key_type prod;
-    node_ptr_type left, right;
-    std::int64_t subtree_info; // [size][height] = [56 bit][6 bit]
-
-    constexpr foldable_avl_tree_node()
-        : key(M::e()), prod(M::e()), left(0), right(0), subtree_info(0) {}
-    constexpr foldable_avl_tree_node(const key_type& x)
-        : key(x), prod(x), left(0), right(0), subtree_info(0b1000001) {}
-    
-    inline std::int64_t size() const { return subtree_info >> 6; }
-    inline std::int8_t height() const { return subtree_info & 0b111111; }
+	
+    constexpr foldable_avl_tree_node() : base_type(key_monoid::e()), prod(key_monoid::e()) {
+		this->subtree_info = 0;
+	}
+    constexpr foldable_avl_tree_node(const key_type& x) : base_type(x), prod(x) {}
     
     inline void update(const node_type& left, const node_type& right) {
-        subtree_info = ((left.size() + 1 + right.size()) << 6) | 
-                        (1 + std::max(left.height(), right.height()));
+        base_type::update(left, right);
         prod = key_monoid::op(
 				right.prod, key_monoid::op(
-				key,
+				this->key,
 				left.prod
 			)
 		);
@@ -63,7 +61,8 @@ struct foldable_avl_tree_node {
 };
 
 template <map_monoid_concept MM>
-struct lazy_avl_tree_node {
+struct lazy_avl_tree_node : public foldable_avl_tree_node<typename MM::data_monoid> {
+	using base_type = foldable_avl_tree_node<typename MM::data_monoid>;
 	using map_monoid = MM;
     using key_monoid = MM::data_monoid;
     using lazy_monoid = MM::lazy_monoid;
@@ -71,48 +70,26 @@ struct lazy_avl_tree_node {
     using lazy_type = lazy_monoid::value_type;
     using node_type = lazy_avl_tree_node;
     using node_ptr_type = std::int64_t;
-    key_type key;
-    key_type prod;
-    lazy_type lazy;
-    node_ptr_type left, right;
-    std::int64_t subtree_info;
 	
-	// TODO : has_lazy の subtree info への埋め込み
-	bool has_lazy;
+    lazy_type lazy;
     
-    constexpr lazy_avl_tree_node() : 
-        key(key_monoid::e()), prod(key_monoid::e()), lazy(lazy_monoid::e()),
-        left(0), right(0), subtree_info(0), has_lazy(false) {}
-    constexpr lazy_avl_tree_node(const key_type& x) : 
-        key(x), prod(x), lazy(lazy_monoid::e()),
-        left(0), right(0), subtree_info(0b1000001), has_lazy(false) {}
+    constexpr lazy_avl_tree_node() : base_type(), lazy(lazy_monoid::e()) {}
+    constexpr lazy_avl_tree_node(const key_type& x) : base_type(x), lazy(lazy_monoid::e()) {}
     
-    inline std::int64_t size() const { return subtree_info >> 6; }
-    inline std::int8_t height() const { return subtree_info & 0b111111; }
-    
-    void update(const node_type& left, const node_type& right) {
-        subtree_info = ((left.size() + 1 + right.size()) << 6) | 
-                        (1 + std::max(left.height(), right.height()));
-        prod = key_monoid::op(
-				right.prod, key_monoid::op(
-				key,
-				left.prod
-			)
-		);
-    }
+	inline bool has_lazy() const { return this->subtree_info & this->has_lazy_mask; }
     
     void map(const lazy_type& f) {
-		key = MM::mapping(f, key);
-		prod = MM::mapping(MM::power(f, size()), prod);
+		this->key = MM::mapping(f, this->key);
+		this->prod = MM::mapping(MM::power(f, this->size()), this->prod);
 		lazy = MM::lazy_monoid::op(f, lazy);
-		has_lazy = true;
+		this->subtree_info |= this->has_lazy_mask; // has_lazy = true;
 	}
     
     void propagate(node_type& left, node_type& right) {
 		if(left.size() != 0) left.map(lazy);
 		if(right.size() != 0) right.map(lazy);
 		lazy = MM::lazy_monoid::e();
-		has_lazy = false;
+		this->subtree_info &= ~(this->has_lazy_mask); // has_lazy = false;
 	}
 };
 
@@ -128,25 +105,29 @@ struct reversible_lazy_avl_tree_node : lazy_avl_tree_node<MM> {
 	using lazy_type = MM::lazy_monoid::value_type;
 	static constexpr bool is_key_monoid_commutative = commutative_concept<key_monoid>;
 	
-	bool rev;
 	[[no_unique_address]]
 	stk::internal::conditional_member_t<!is_key_monoid_commutative, key_type> prod_rev;
 	
 	constexpr reversible_lazy_avl_tree_node() requires (!is_key_monoid_commutative) : 
-		base_type(), rev(false), prod_rev(key_monoid::e()) {}
+		base_type(), prod_rev(key_monoid::e()) {}
 	explicit reversible_lazy_avl_tree_node(const key_type& x) requires (!is_key_monoid_commutative) : 
-		base_type(x), rev(false), prod_rev(x) {}
+		base_type(x), prod_rev(x) {}
 		
 	constexpr reversible_lazy_avl_tree_node() requires (is_key_monoid_commutative) : 
-		base_type(), rev(false) {}
+		base_type() {}
 	explicit reversible_lazy_avl_tree_node(const key_type& x) requires (is_key_monoid_commutative) : 
-		base_type(x), rev(false) {}
+		base_type(x) {}
 	
+	inline bool rev() const { return this->subtree_info & this->rev_mask; }
+		
 	void propagate(node_type& left, node_type& right) {
-		if(left.size() != 0) left.map(this->lazy, rev);
-		if(right.size() != 0) right.map(this->lazy, rev);
+		if(left.size() != 0) left.map(this->lazy, rev());
+		if(right.size() != 0) right.map(this->lazy, rev());
 		this->lazy = MM::lazy_monoid::e();
-		rev = false;
+		
+		// 両方 false にセット
+		// this->subtree_info &= ~(this->rev_mask | this->has_lazy_mask);
+		this->subtree_info &= ~(this->rev_mask | this->has_lazy_mask);
 	}
 	
 	void map(const lazy_type& f, bool flip) {
@@ -159,7 +140,9 @@ struct reversible_lazy_avl_tree_node : lazy_avl_tree_node<MM> {
 			if constexpr (!is_key_monoid_commutative) std::swap(this->prod, prod_rev);
 		}
 		this->lazy = MM::lazy_monoid::op(f, this->lazy);
-		rev = flip != rev;
+		this->subtree_info ^= flip * this->rev_mask; // rev = flip != rev;
+		
+		this->subtree_info |= this->has_lazy_mask;
 	}
 	
 	void update(const node_type& left, const node_type& right) {
