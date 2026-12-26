@@ -70,12 +70,12 @@ public:
     iterator_type begin() const { return iterator_type(0, this); }
     iterator_type end() const { return iterator_type(size(), this); }
     
-    // key_type& get(int64_t idx) {
-    //     assert(0 <= idx && idx < size());
-    //     return pool[tree_type::get(pool.retain(root), idx)].key;
-    // }
+    key_type& get(int64_t idx) const requires (!is_persistent && !is_foldable) {
+        assert(0 <= idx && idx < size());
+        return pool[tree_type::get(pool.retain(root), idx)].key;
+    }
     
-    const key_type get(int64_t idx) const {
+    key_type get(int64_t idx) const requires (is_persistent || is_foldable) {
         assert(0 <= idx && idx < size());
         if constexpr (is_lazy && is_reversible)
             return get_reversible_lazy_impl(root, idx);
