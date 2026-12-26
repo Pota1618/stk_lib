@@ -85,104 +85,6 @@ public:
             return get_impl(root, idx);
     }
     
-    static key_type get_impl(node_ptr_type t, std::int64_t k) {
-        assert(0 <= k && k < pool[t].size());
-
-        while (true) {
-            auto& nd = pool[t];
-
-            auto l = nd.left;
-            auto r = nd.right;
-
-            const auto sz = pool[l].size();
-
-            if (sz == k) {
-                return nd.key;
-            }
-
-            if (k < sz) {
-                t = l;
-            } else {
-                k -= sz + 1;
-                t = r;
-            }
-        }
-    }
-    
-    static key_type get_lazy_impl(node_ptr_type t, std::int64_t k)
-    requires (is_lazy) {
-        using MM = typename node_type::map_monoid;
-        using LM = typename node_type::lazy_monoid;
-
-        assert(0 <= k && k < pool[t].size());
-
-        auto f = LM::e();
-
-        while (true) {
-            auto& nd = pool[t];
-
-            auto l = nd.left;
-            auto r = nd.right;
-
-            const auto sz = pool[l].size();
-
-            if (sz == k) {
-                return MM::mapping(f, nd.key);
-            }
-
-            // 子ノードに伝播すべき情報の累積
-            if (nd.has_lazy()) {
-                f = LM::op(f, nd.lazy);
-            }
-
-            if (k < sz) {
-                t = l;
-            } else {
-                k -= sz + 1;
-                t = r;
-            }
-        }
-    }
-    
-    static key_type get_reversible_lazy_impl(node_ptr_type t, std::int64_t k)
-    requires (is_reversible && is_lazy) {
-        using MM = typename node_type::map_monoid;
-        using LM = typename node_type::lazy_monoid;
-
-        assert(0 <= k && k < pool[t].size());
-
-        auto f = LM::e();
-        bool flip = false;
-
-        while (true) {
-            auto& nd = pool[t];
-
-            auto l = nd.left;
-            auto r = nd.right;
-
-            if (flip) std::swap(l, r);
-
-            const auto sz = pool[l].size();
-
-            if (sz == k) {
-                return MM::mapping(f, nd.key);
-            }
-
-            // 子ノードに伝播すべき情報の累積
-            if (nd.has_lazy()) {
-                f = LM::op(f, nd.lazy);
-                flip ^= nd.rev();
-            }
-
-            if (k < sz) {
-                t = l;
-            } else {
-                k -= sz + 1;
-                t = r;
-            }
-        }
-    }
-    
     // idx 番目に要素を挿入
     basic_binary_tree_array insert(std::int64_t idx, const key_type& x) const
     requires (is_persistent) {
@@ -333,6 +235,104 @@ private:
         assert(0 <= idx && idx < size());
         auto new_root = tree_type::erase(pool.retain(root), idx);
         return tree_type::insert(new_root, idx, pool.allocate(node_type(x)));
+    }
+    
+    static key_type get_impl(node_ptr_type t, std::int64_t k) {
+        assert(0 <= k && k < pool[t].size());
+
+        while (true) {
+            auto& nd = pool[t];
+
+            auto l = nd.left;
+            auto r = nd.right;
+
+            const auto sz = pool[l].size();
+
+            if (sz == k) {
+                return nd.key;
+            }
+
+            if (k < sz) {
+                t = l;
+            } else {
+                k -= sz + 1;
+                t = r;
+            }
+        }
+    }
+    
+    static key_type get_lazy_impl(node_ptr_type t, std::int64_t k)
+    requires (is_lazy) {
+        using MM = typename node_type::map_monoid;
+        using LM = typename node_type::lazy_monoid;
+
+        assert(0 <= k && k < pool[t].size());
+
+        auto f = LM::e();
+
+        while (true) {
+            auto& nd = pool[t];
+
+            auto l = nd.left;
+            auto r = nd.right;
+
+            const auto sz = pool[l].size();
+
+            if (sz == k) {
+                return MM::mapping(f, nd.key);
+            }
+
+            // 子ノードに伝播すべき情報の累積
+            if (nd.has_lazy()) {
+                f = LM::op(f, nd.lazy);
+            }
+
+            if (k < sz) {
+                t = l;
+            } else {
+                k -= sz + 1;
+                t = r;
+            }
+        }
+    }
+    
+    static key_type get_reversible_lazy_impl(node_ptr_type t, std::int64_t k)
+    requires (is_reversible && is_lazy) {
+        using MM = typename node_type::map_monoid;
+        using LM = typename node_type::lazy_monoid;
+
+        assert(0 <= k && k < pool[t].size());
+
+        auto f = LM::e();
+        bool flip = false;
+
+        while (true) {
+            auto& nd = pool[t];
+
+            auto l = nd.left;
+            auto r = nd.right;
+
+            if (flip) std::swap(l, r);
+
+            const auto sz = pool[l].size();
+
+            if (sz == k) {
+                return MM::mapping(f, nd.key);
+            }
+
+            // 子ノードに伝播すべき情報の累積
+            if (nd.has_lazy()) {
+                f = LM::op(f, nd.lazy);
+                flip ^= nd.rev();
+            }
+
+            if (k < sz) {
+                t = l;
+            } else {
+                k -= sz + 1;
+                t = r;
+            }
+        }
     }
     
     inline node_ptr_type erase_impl(std::int64_t l, std::int64_t r) const {
