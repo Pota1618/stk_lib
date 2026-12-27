@@ -132,7 +132,9 @@ struct query_set {
     
     template <class Actual, class Expected, class Context>
     void execute(Actual& actual, Expected& expected, Context&) const {
-        expected[key] = actual[key] = val;
+        // expected[key] = actual[key] = val;
+        expected[key] = val;
+        actual.set(key, val);
     }
     
     template <class Actual, class Expected, class Context>
@@ -229,6 +231,68 @@ struct query_count {
     }
 };
 
+template <class T>
+struct query_prod {
+    T lx, rx;
+    
+    using query_type = query_prod<T>;
+    
+    template <class State>
+    static bool available(const State&) { return true; }
+    
+    template <class Context, class State>
+    static query_type generate(Context& context, const State&) {
+        auto l = context.key_gen(context.rng);
+        auto r = context.key_gen(context.rng);
+        if(l > r) std::swap(l, r);
+        return query_type {l, r};
+    }
+    
+    template <class Actual, class Expected, class Context>
+    void execute(Actual& actual, Expected& expected, Context&) const {
+        auto prod_a = actual.prod(lx, rx);
+        auto prod_b = Context::monoid_type::e();
+        {
+            auto it_r = expected.lower_bound(rx);
+            for(auto it = expected.lower_bound(lx); it != it_r; ++it) {
+                prod_b = Context::monoid_type::op((*it).second, prod_b);
+            }
+        }
+        assert(prod_a == prod_b);
+    }
+};
+
+template <class Key, class Lazy>
+struct query_apply {
+    Key lx, rx;
+    Lazy f;
+    
+    using query_type = query_apply<Key, Lazy>;
+    
+    template <class State>
+    static bool available(const State&) { return true; }
+    
+    template <class Context, class State>
+    static query_type generate(Context& context, const State&) {
+        auto l = context.key_gen(context.rng);
+        auto r = context.key_gen(context.rng);
+        if(l > r) std::swap(l, r);
+        auto x = context.lazy_gen(context.rng);
+        return query_type {l, r, x};
+    }
+    
+    template <class Actual, class Expected, class Context>
+    void execute(Actual& actual, Expected& expected, Context&) const {
+        actual.apply(lx, rx, f);
+        {
+            auto it_r = expected.lower_bound(rx);
+            for(auto it = expected.lower_bound(lx); it != it_r; ++it) {
+                (*it).second = Context::map_monoid_type::mapping(f, (*it).second);
+            }
+        }
+    }
+};
+
 template <class K, class V>
 using persistent_insert = persistent_query<query_insert<K, V, true>>;
 
@@ -243,5 +307,8 @@ using persistent_at = persistent_query<query_at<K>>;
 
 template <class K>
 using persistent_count = persistent_query<query_count<K>>;
+
+template <class K>
+using persistent_prod = persistent_query<query_prod<K>>;
 
 } // stk::test::map

@@ -12,6 +12,22 @@ struct map_context {
     explicit map_context(std::uint64_t seed) : rng(seed) {}
 };
 
+template <class Key, class Value, class ValueMonoid>
+struct foldable_map_context : public map_context<Key, Value> {
+    using base_type = map_context<Key, Value>;
+    using monoid_type = ValueMonoid;
+    explicit foldable_map_context(std::uint64_t seed) : base_type(seed) {}
+};
+
+template <class Key, class Value, class ValueMapMonoid>
+struct lazy_map_context : public foldable_map_context<Key, Value, typename ValueMapMonoid::data_monoid> {
+    using base_type = foldable_map_context<Key, Value, typename ValueMapMonoid::data_monoid>;
+    using map_monoid_type = ValueMapMonoid;
+    using monoid_type = ValueMapMonoid::data_monoid;
+    value_generator<typename map_monoid_type::lazy_monoid::value_type> lazy_gen;
+    explicit lazy_map_context(std::uint64_t seed) : base_type(seed) {}
+};
+
 template <class Actual, class Expected>
 struct map_state {
     const Actual& actual;

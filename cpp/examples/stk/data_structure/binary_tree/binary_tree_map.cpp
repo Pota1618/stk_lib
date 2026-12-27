@@ -52,6 +52,22 @@ void example_ordered_map() {
 	}
 }
 
+void example_foldable_ordered_map() {
+	std::cout << "stk foldable ordered map example\n";
+	
+	stk::foldable_ordered_map<std::string, stk::add_monoid<int>> mp;
+	mp.set("one", 1);
+	mp.set("four", 4);
+	mp.set("seven", 7);
+	mp.set("ten", 10);
+	
+	for(const auto& [k, v] : mp) {
+		std::cout << k << " " << v << std::endl;
+	}
+	
+	std::cout << "[\"g\", \"t\") : " << mp.prod("g", "t") << std::endl;
+}
+
 void example_persistent_ordered_map() {
 	std::cout << "stk persistent ordered map example\n";
 	
@@ -91,5 +107,6 @@ void example_persistent_ordered_map() {
 
 int main() {
 	example_ordered_map();
+	example_foldable_ordered_map();
 	example_persistent_ordered_map();
 }

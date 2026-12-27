@@ -84,10 +84,7 @@ public:
 	
 	pair_type get(std::int64_t idx) const requires (is_persistent || is_foldable) {
         assert(0 <= idx && idx < size());
-		if constexpr (!is_lazy)
-        	return pool[get_impl(idx)].key;
-		else
-			return get_lazy_impl(root, idx);
+        return pool[get_impl(idx)].key;
     }
 	
 	value_type& at(const key_type& key) requires (!is_persistent && !is_foldable) {
@@ -246,41 +243,6 @@ private:
         assert(false);
 	}
 	
-	static pair_type get_lazy_impl(node_ptr_type t, std::int64_t k)
-    requires (is_lazy) {
-        using MM = typename node_type::map_monoid;
-        using LM = typename node_type::lazy_monoid;
-
-        assert(0 <= k && k < pool[t].size());
-
-        auto f = LM::e();
-
-        while (true) {
-            auto& nd = pool[t];
-
-            auto l = nd.left;
-            auto r = nd.right;
-
-            const auto sz = pool[l].size();
-
-            if (sz == k) {
-                return MM::mapping(f, nd.key);
-            }
-
-            // 子ノードに伝播すべき情報の累積
-            if (nd.has_lazy()) {
-                f = LM::op(f, nd.lazy);
-            }
-
-            if (k < sz) {
-                t = l;
-            } else {
-                k -= sz + 1;
-                t = r;
-            }
-        }
-    }
-	
 	node_ptr_type set_impl(const key_type& key, const value_type& val) const {
 		auto k = lower_bound_impl(root, key);
 		if(k == size()) {
@@ -371,62 +333,13 @@ private:
             pool.free(nm);
             pool.free(nr);
             
-            return std::make_pair(nil, std::move(res));
+            return std::make_pair(nil, std::move(res.second));
         }
         else {
             const auto prod = pool[nm].prod;
             auto new_root = tree_type::merge(tree_type::merge(nl, nm), nr);
             return std::make_pair(new_root, prod.second);
         }
-    }
-	
-	template <class Node = node_type>
-    requires (is_lazy)
-    inline node_ptr_type apply_impl(std::int64_t l, std::int64_t r, const Node::map_monoid::second_type::lazy_monoid::value_type& f) const {
-        assert(0 <= l && l <= size() && 0 <= r && r <= size());
-
-        if (l >= r) return pool.retain(root);
-
-        using MM = typename Node::map_monoid;
-
-        auto dfs = [&](auto&& dfs, node_ptr_type x, std::int64_t l, std::int64_t r) -> node_ptr_type {
-			auto ff = std::make_pair(Node::map_monoid::first_type::lazy_monoid::e(), f);
-			
-            // 完全被覆
-            if (l == 0 && r == pool[x].size()) {
-                x = pool.writable(x);
-				pool[x].map(ff);
-                return x;
-            }
-            
-            // 遅延伝播・子ノードの永続化
-            x = tree_type::prepare(x);
-            
-            const auto nl = pool[x].left;
-            const auto nr = pool[x].right;
-            const std::int64_t k = pool[nl].size();
-
-            // 左部分木
-            if (l < k) {
-                pool[x].left = dfs(dfs, nl, l, std::min(r, k));
-            }
-
-            // 自身の要素
-            if (l <= k && k < r) {
-                pool[x].key = MM::mapping(ff, pool[x].key);
-            }
-
-            // 右部分木
-            if (k + 1 < r) {
-                pool[x].right = dfs(dfs, nr, std::max<std::int64_t>(0, l-k-1), r-k-1);
-            }
-
-            // 区間積などの再計算
-            tree_type::update(x);
-            return x;
-        };
-
-        return dfs(dfs, pool.retain(root), l, r);
     }
 };
 
@@ -445,27 +358,28 @@ using ordered_map = basic_binary_tree_map<
 		internal::default_tree<std::pair<const Key, Value>>
 	>>;
 
-template <monoid_concept KeyMonoid, monoid_concept ValueMonoid, bool Persistent = false>
+template <class Key, monoid_concept ValueMonoid>
+struct foldable_map_node_monoid {
+	using first_type = Key;
+	using second_type = ValueMonoid;
+	using value_type = std::pair<Key, typename ValueMonoid::value_type>;
+	static value_type e() { return std::make_pair(Key{}, ValueMonoid::e()); }
+	static value_type op(const value_type& a, const value_type& b) { 
+		return std::make_pair(Key{}, ValueMonoid::op(a.second, b.second));
+	}
+};
+	
+template <class Key, monoid_concept ValueMonoid, bool Persistent = false>
 using foldable_ordered_map = basic_binary_tree_map<
 	std::conditional_t<Persistent,
 		internal::default_persistent_foldable_tree<
-			product_monoid<KeyMonoid, ValueMonoid>
+			foldable_map_node_monoid<Key, ValueMonoid>
 		>,
 		internal::default_foldable_tree<
-			product_monoid<KeyMonoid, ValueMonoid>
+			foldable_map_node_monoid<Key, ValueMonoid>
 		>
 	>>;
 
-template <map_monoid_concept KeyMapMonoid, map_monoid_concept ValueMapMonoid, bool Persistent = false>
-using lazy_ordered_map = basic_binary_tree_map<
-	std::conditional_t<Persistent,
-		internal::default_persistent_lazy_tree<
-			product_map_monoid<KeyMapMonoid, ValueMapMonoid>
-		>,
-		internal::default_lazy_tree<
-			product_map_monoid<KeyMapMonoid, ValueMapMonoid>
-		>
-	>>;
-	
+// lazy はキーとペアで持っている関係でノードに projection を持たせないといけなそうなので今はサポートしない
 }
 
