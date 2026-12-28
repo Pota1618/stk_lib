@@ -3,7 +3,6 @@
 #include <cassert>
 #include <cstdint>
 #include <vector>
-#include <iostream>
 
 namespace stk::internal {
 
