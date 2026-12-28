@@ -77,7 +77,12 @@ public:
     iterator_type begin() const { return iterator_type(0, this); }
     iterator_type end() const { return iterator_type(size(), this); }
 	
-	pair_type& get(std::int64_t idx) const requires (!is_persistent && !is_foldable) {
+	const pair_type& get(std::int64_t idx) const requires (!is_persistent && !is_foldable) {
+        assert(0 <= idx && idx < size());
+        return pool[get_impl(idx)].key;     
+    }
+	
+	pair_type& get(std::int64_t idx) requires (!is_persistent && !is_foldable) {
         assert(0 <= idx && idx < size());
         return pool[get_impl(idx)].key;     
     }

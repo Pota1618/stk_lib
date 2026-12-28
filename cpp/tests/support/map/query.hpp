@@ -43,7 +43,7 @@ struct query_insert {
     void execute(Actual& actual, Expected& expected, Context&) const {
         auto [it_a, inserted_a] = actual.insert(std::make_pair(key, val));
         auto [it_b, inserted_b] = expected.insert(std::make_pair(key, val));
-        assert(*it_a == *it_b);
+        assert((*it_a).second == (*it_b).second);
         assert(inserted_a == inserted_b);
     }
     

@@ -11,6 +11,8 @@
 
 に動くコードがあります。
 
+[ドキュメント書き始めました](./docs/index.md)
+
 ## 幻のデータ構造？
 
 ### **融合永続的反転可能遅延伝播平衡二分探索木配列**
@@ -62,10 +64,10 @@ duplicate_node を手動で行っていた部分が、pool.writeble(node_ptr) �
 
 - AVL 木
   - [x] 厳密な所有権ポリシーに従う実装
-  - [ ] `has_lazy` フラグの `subtree_info` への bit packing
+  - [x] `has_lazy` フラグの `subtree_info` への bit packing
 - RBST
   - [x] 厳密な所有権ポリシーに従う実装
-  - [ ] `has_lazy` フラグによるパスコピー最適化
+  - [x] `has_lazy` フラグによるパスコピー最適化
 - 赤黒木
   - [ ] なにもできてない
 - データ構造 (永続を含む) の所有権ポリシーに従う実装
