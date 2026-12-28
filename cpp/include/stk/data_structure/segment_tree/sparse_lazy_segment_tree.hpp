@@ -1,7 +1,11 @@
-#include "stk/Math/Monoid.hpp"
+#pragma once
 
-template <map_monoid_concept MM, size_t D = 30>
-class SparseLazySegTree {
+#include "stk/math/algebraic_structure_concepts.hpp"
+
+namespace stk {
+
+template <map_monoid_concept MM, std::size_t D = 30>
+class sparse_lazy_segment_tree {
 private:
 	using data_type = MM::data_monoid::value_type;
 	using lazy_type = MM::lazy_monoid::value_type;
@@ -26,8 +30,8 @@ private:
 	node_ptr root;
 	
 public:
-	SparseLazySegTree() : root(std::make_shared<Node>()) {}
-	explicit SparseLazySegTree(const std::vector<data_type>& vec) : root(std::make_shared<Node>()) {
+	sparse_lazy_segment_tree() : root(std::make_shared<Node>()) {}
+	explicit sparse_lazy_segment_tree(const std::vector<data_type>& vec) : root(std::make_shared<Node>()) {
 		build(root, vec, 0, 1ull << D);
 	}
 	
@@ -104,3 +108,5 @@ private:
 		);
 	}
 };
+
+} // namespace stk

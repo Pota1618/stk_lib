@@ -4,8 +4,10 @@
 #include <cstdint>
 #include <cassert>
 
+namespace stk {
+
 template <std::signed_integral T>
-class SegTreeBeats {
+class segment_tree_beats {
 private:
 	using value_type = T;
 	std::vector<value_type> data, lazy;
@@ -15,7 +17,7 @@ private:
 public:
 	static constexpr value_type INF = std::numeric_limits<value_type>::max();
 public:
-	explicit SegTreeBeats(const std::vector<value_type>& vec) :
+	explicit segment_tree_beats(const std::vector<value_type>& vec) :
 		data((1ull << (std::bit_width(vec.size()) + 1)), e()), lazy(data.size(), e()), 
 		mx1(data.size(), -INF), mx2(data.size(), -INF), mx_cnt1(data.size(), 1),
 		mn1(data.size(), INF), mn2(data.size(), INF), mn_cnt1(data.size(), 1), n((int64_t)vec.size()) 
@@ -240,6 +242,8 @@ private:
 		}
 	}
 };
+
+} // namespace stk
 
 // https://smijake3.hatenablog.com/entry/2019/04/28/021457
 // https://tjkendev.github.io/procon-library/cpp/range_query/segment_tree_beats_2.html

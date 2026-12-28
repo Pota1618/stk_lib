@@ -1,10 +1,16 @@
-﻿#include <vector>
+﻿#pragma once
+
+#include <vector>
 #include <functional>
 #include <cassert>
-#include "stk/Math/Monoid.hpp"
+#include <algorithm>
+
+#include "stk/math/algebraic_structure_concepts.hpp"
+
+namespace stk {
 
 template<monoid_concept M>
-class SegTree {
+class segment_tree {
 private:
 	using T = M::value_type;
 	const int N;
@@ -13,18 +19,18 @@ private:
 	// op(g, f) := g(f(x)) = (g・f)(x), 数学に合わせて左右逆なので注意
 
 public:
-	explicit SegTree(int n) : N(n) {
+	explicit segment_tree(int n) : N(n) {
 		data_size = 1;
 		while (n > data_size) data_size <<= 1;
 		data.assign(data_size << 1, M::e());
 	}
 
-	explicit SegTree(const std::vector<T>& A) : N((int)A.size()) {
+	explicit segment_tree(const std::vector<T>& A) : N((int)A.size()) {
 		data_size = 1;
 		while (A.size() > data_size) data_size <<= 1;
 		data.assign(data_size << 1, M::e());
 
-		copy(A.begin(), A.end(), data.begin() + data_size);
+		std::copy(A.begin(), A.end(), data.begin() + data_size);
 		for (int i = data_size - 1; i >= 1; --i) {
 			data[i] = M::op(data[i << 1 | 1], data[i << 1]);
 		}
@@ -105,3 +111,5 @@ public:
 		return N;
 	}
 };
+
+} // namespace stk

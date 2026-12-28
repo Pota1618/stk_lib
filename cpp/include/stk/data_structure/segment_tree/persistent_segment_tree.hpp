@@ -3,10 +3,12 @@
 #include <bit>
 #include <vector>
 
-#include "stk/Math/Monoid.hpp"
+#include "stk/math/algebraic_structure_concepts.hpp"
+
+namespace stk {
 
 template <monoid_concept M, size_t D = 30>
-class PersistentSegTree {
+class persistent_segment_tree {
 private:
 	struct Node;
 	using value_type = M::value_type;
@@ -21,12 +23,12 @@ private:
 	};
 	
 public:
-	explicit PersistentSegTree() : root(nullptr) {}
-	explicit PersistentSegTree(const node_ptr_type& root) : root(root) {}
+	explicit persistent_segment_tree() : root(nullptr) {}
+	explicit persistent_segment_tree(const node_ptr_type& root) : root(root) {}
 		
-	const PersistentSegTree set(size_t i, const value_type& x) const {
+	const persistent_segment_tree set(size_t i, const value_type& x) const {
 		node_ptr_type cur = root ? std::make_shared<Node>(*root) : std::make_shared<Node>(e());
-		PersistentSegTree res(cur);
+		persistent_segment_tree res(cur);
 		
 		size_t l = 0, r = 1ull << D;
 		std::vector<node_ptr_type> nodes = {cur};
@@ -90,3 +92,5 @@ public:
 		return res;
 	}
 };
+
+} // namespace stk
