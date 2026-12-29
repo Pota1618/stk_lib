@@ -1,6 +1,10 @@
+#pragma once
+
 #include <vector>
 #include <numeric>
 #include <algorithm>
+
+namespace stk {
 
 // https://judge.yosupo.jp/problem/unionfind_with_potential_non_commutative_group
 /*
@@ -8,24 +12,24 @@
 x * u == v となるように辺を張る。
 */
 template<typename Group>
-class Potentialized_UnionFind {
+class potentialized_dsu {
 private:
     int n_groups;
-    vector<Group> vals;
-    vector<int> par;
-    vector<size_t> sz;
+    std::vector<Group> vals;
+    std::vector<int> par;
+    std::vector<size_t> sz;
     const Group e;
-    const function<Group(Group, Group)> op;
-    const function<Group(Group)> inv;
+    const std::function<Group(Group, Group)> op;
+    const std::function<Group(Group)> inv;
 public:
-    Potentialized_UnionFind(size_t N, const function<Group(Group, Group)>& op, const function<Group(Group)>& inv, const Group& e)
+    potentialized_dsu(size_t N, const std::function<Group(Group, Group)>& op, const std::function<Group(Group)>& inv, const Group& e)
         : n_groups((int)N), vals(N, e), par(N), sz(N, 1), op(op), inv(inv), e(e)
     {
         iota(par.begin(), par.end(), 0);
     }
     
     // (leader, [leader から v までの合成結果])
-    pair<int, Group> leader(int v) {
+    std::pair<int, Group> leader(int v) {
         Group res = e;
         while(v != par[v]) {
             res = op(vals[v], res);
@@ -33,22 +37,22 @@ public:
             vals[v] = op(vals[par[v]], vals[v]);
             v = par[v] = par[par[v]];
         }
-        return make_pair(v, res);
+        return std::make_pair(v, res);
     }
     
     // (issame, u->v パスの合成結果)
     // issame == false の場合は単位元が返る
-    pair<bool, Group> same(int u, int v) {
+    std::pair<bool, Group> same(int u, int v) {
         auto [lu, xu] = leader(u);
         auto [lv, xv] = leader(v);
         
         // 別の連結成分の場合はパスなし
-        if(lu != lv) return make_pair(false, e);
+        if(lu != lv) return std::make_pair(false, e);
         
         // 子から親に向かって、順番に、左から作用させた値を保存している
         // u->v に向かうときは、u が右からの順になってほしい
         // leader は間で相殺されるので、結局パスの総積になっている
-        return make_pair(true, op(inv(xv), xu));
+        return std::make_pair(true, op(inv(xv), xu));
     }
     
     // x * from == to となるように辺を張る
@@ -59,8 +63,8 @@ public:
         if(v1 == v2) return false;
         
         if(sz[v1] < sz[v2]) {
-            swap(v1, v2);
-            swap(x1, x2);
+            std::swap(v1, v2);
+            std::swap(x1, x2);
             x = inv(x);
         }
         
@@ -78,3 +82,5 @@ public:
         return true;
     }
 };
+
+} // namespace stk

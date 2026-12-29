@@ -90,6 +90,18 @@ public:
             return get_impl(root, idx);
     }
     
+    const key_type& operator[](int64_t idx) const requires (!is_persistent && !is_foldable) {
+        return get(idx);
+    }
+    
+    key_type& operator[](int64_t idx) requires (!is_persistent && !is_foldable) {
+        return get(idx);
+    }
+    
+    key_type operator[](int64_t idx) const requires (is_persistent || is_foldable) {
+        return get(idx);
+    }
+    
     // idx 番目に要素を挿入
     basic_binary_tree_array insert(std::int64_t idx, const key_type& x) const
     requires (is_persistent) {

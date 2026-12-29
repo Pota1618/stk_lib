@@ -1,23 +1,25 @@
+#pragma once
+
 #include <vector>
 #include <functional>
 #include <unordered_map>
 #include <cassert>
 
-using namespace std;
+namespace stk {
 
 /*
 普通の木構造の UnionFind
 経路圧縮とマージテク両方を実装しているので
 クエリ O(α(N))
 */
-class UnionFind {
+class dsu {
 private:
 	// size をマイナスで管理することで、配列を使いまわす
 	// サイズはリーダーしか参照しないので、そうでない頂点には親を設定する
-	vector<int> m_data;
+	std::vector<int> m_data;
 	int m_num_group;
 public:
-	explicit UnionFind(size_t N) : m_data(N, -1), m_num_group((int)N) {}
+	explicit dsu(size_t N) : m_data(N, -1), m_num_group((int)N) {}
 
 	int leader(int u) {
         assert(0 <= u && u < (int)m_data.size());
@@ -31,7 +33,7 @@ public:
 		u = leader(u); v = leader(v);
 		if (u == v) return false;
 
-		if (-m_data[u] < -m_data[v]) swap(u, v);
+		if (-m_data[u] < -m_data[v]) std::swap(u, v);
 		m_data[u] += m_data[v]; // 上書きされる前にサイズを更新
 		m_data[v] = u; // もう子のサイズは使わないので、親を設定
 
@@ -45,12 +47,12 @@ public:
 
 	int num_group() const { return m_num_group; }
 
-	vector<vector<int>> groups() {
-		unordered_map<int, int> leader_ids;
+	std::vector<std::vector<int>> groups() {
+		std::unordered_map<int, int> leader_ids;
 		for (int i = 0; i < (int)m_data.size(); ++i) {
 			if (leader(i) == i) leader_ids[i] = (int)leader_ids.size();
 		}
-		vector<vector<int>> result(leader_ids.size());
+		std::vector<std::vector<int>> result(leader_ids.size());
 		for (int i = 0; i < (int)m_data.size(); ++i) {
 			result[leader_ids[leader(i)]].emplace_back(i);
 		}
@@ -63,13 +65,13 @@ public:
 型と合成方法を与えると勝手にマージしてくれる UnionFind
 */
 template<typename Data>
-class UnionFind_Data : public UnionFind {
+class foldable_dsu : public dsu {
 private:
-    vector<Data> data;
+    std::vector<Data> data;
     const function<Data(Data, Data)> op;
 public:
-    UnionFind_Data(const vector<Data>& A, const function<Data(Data, Data)>& op)
-    	: UnionFind(A.size()), data(A), op(op) {}
+    foldable_dsu(const std::vector<Data>& A, const function<Data(Data, Data)>& op)
+    	: dsu(A.size()), data(A), op(op) {}
     
     bool merge(int u, int v) override {
         u = leader(u);
@@ -77,7 +79,7 @@ public:
         if(u == v) return false;
         
         Data val = op(data[u], data[v]);
-        UnionFind::merge(u, v);
+        dsu::merge(u, v);
         data[leader(u)] = val;
         
         return true;
@@ -92,12 +94,12 @@ public:
 木構造ではなく配列をもってマージテクだけしているので
 merge はならし O(log N), leader も O(log N)
 */
-class UnionFindArray {
+class enumerable_dsu {
 private:
     int m_num_groups;
-    vector<vector<int>> A;
+    std::vector<std::vector<int>> A;
 public:
-    UnionFindArray(size_t N) : m_num_groups((int)N), A(N, vector<int>(1)) {
+    enumerable_dsu(size_t N) : m_num_groups((int)N), A(N, std::vector<int>(1)) {
         for(size_t i = 0; i < N; ++i) A[i][0] = i;
     }
     
@@ -116,7 +118,7 @@ public:
         u = leader(u); v = leader(v);
         if(u == v) return false;
         
-        if(A[u].size() < A[v].size()) swap(u, v);
+        if(A[u].size() < A[v].size()) std::swap(u, v);
         
         // A[u] の後ろに A[v] を追加
         A[u].insert(A[u].end(), A[v].begin(), A[v].end());
@@ -128,7 +130,7 @@ public:
         return true;
     }
     
-    vector<int> group(int v) {
+    std::vector<int> group(int v) {
         return A[leader(v)];
     }
     size_t size() const {
@@ -138,3 +140,5 @@ public:
         return A[leader(v)].size();
     }
 };
+
+}

@@ -23,6 +23,10 @@ void example_vector() {
     vec.erase(1, 3); // {1, 9}
 	for(int v : vec) std::cout << v << " ";
     std::cout << std::endl;
+    
+    vec[1] = 10;
+    for(int v : vec) std::cout << v << " ";
+    std::cout << std::endl;
 }
 
 void example_foldable_vector() {
@@ -34,6 +38,8 @@ void example_foldable_vector() {
     
     std::cout << "3 + 4 + 5 + 6 = ";
     std::cout << vec.prod(3, 7) << std::endl;
+    
+    // 内部の更新処理があり参照を返せないため set を使う
     vec.set(5, 100);
     std::cout << "3 + 4 + 100 + 6 = ";
     std::cout << vec.prod(3, 7) << std::endl;

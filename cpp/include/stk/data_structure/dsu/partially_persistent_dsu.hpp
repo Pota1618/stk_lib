@@ -1,21 +1,23 @@
+#pragma once
+
 // https://atcoder.jp/contests/agc002/tasks/agc002_d
 
 #include <iostream>
 #include <vector>
 
-using namespace std;
+namespace stk {
 
 // https://qiita.com/alumite14/items/f4c355720f2a6da88ca5
-class PartiallyPersistentUnionFind {
+class partially_persistent_dsu {
 private:
     static constexpr int INF = 1 << 29;
     int cur_time;
-    vector<int> par;
-    vector<int> merged_time;
-    vector<vector<pair<int,int>>> size_history;
+    std::vector<int> par;
+    std::vector<int> merged_time;
+    std::vector<std::vector<std::pair<int,int>>> size_history;
 public:
-    PartiallyPersistentUnionFind(size_t N) : 
-        cur_time(0), par(N, -1), merged_time(N, INF), size_history(N, vector<pair<int,int>>(1, make_pair(0, 1))) {}
+    partially_persistent_dsu(size_t N) : 
+        cur_time(0), par(N, -1), merged_time(N, INF), size_history(N, std::vector<std::pair<int,int>>(1, std::make_pair(0, 1))) {}
     
     // O(log N)
     int leader(int x, int t) {
@@ -38,7 +40,7 @@ public:
         // rx 側が大きくなるようにスワップ
         // サイズをマイナスで管理しているので不等号が逆になっている
         if(par[rx] > par[ry]) {
-            swap(rx, ry);
+            std::swap(rx, ry);
         }
         
         // rx に ry をマージ
@@ -58,7 +60,9 @@ public:
     // O(log N)
     int size(int x, int t) {
         int rx = leader(x, t);
-        auto it = prev(lower_bound(size_history[rx].begin(), size_history[rx].end(), make_pair(t, INF)));
+        auto it = prev(lower_bound(size_history[rx].begin(), size_history[rx].end(), std::make_pair(t, INF)));
         return it->second;
     }
 };
+
+} // namespace stk
