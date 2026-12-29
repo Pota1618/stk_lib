@@ -2,7 +2,7 @@
 
 // https://atcoder.jp/contests/code-thanks-festival-2017/tasks/code_thanks_festival_2017_h
 
-#include "stk/data_structure/b_tree_array.hpp"
+#include "stk/data_structure/nary_tree_array.hpp"
 
 #include <vector>
 #include <type_traits>
@@ -14,7 +14,7 @@ template <bool Persistent = false>
 class dsu {
 private:
 	using container_type = std::conditional_t<Persistent, 
-		stk::persistent_b_tree_array<int, 8>,
+		stk::persistent_nary_tree_array<int, 8>,
 		std::vector<int>
 	>;
 	container_type m_data;

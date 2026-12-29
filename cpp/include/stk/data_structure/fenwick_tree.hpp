@@ -1,12 +1,14 @@
+#pragma once
+
 #include <vector>
 
 template<typename T>
-class FenwickTree {
+class fenwick_tree {
 private:
 	static_assert(is_integral_v<T>);
 	vector<T> data;
 public:
-	FenwickTree(size_t n) : data(n + 1) {}
+	fenwick_tree(size_t n) : data(n + 1) {}
 
 	// sum [0, i)
 	T prefix_sum(int i) {

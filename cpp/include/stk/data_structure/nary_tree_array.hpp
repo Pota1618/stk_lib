@@ -8,7 +8,7 @@
 namespace stk {
 
 template<typename T, size_t B = 8>
-class persistent_b_tree_array {
+class persistent_nary_tree_array {
 private:
 	static_assert(B > 0);
     struct Node;
@@ -20,34 +20,34 @@ private:
     
     NodePtr root = nullptr;
 public:
-    persistent_b_tree_array() = default;
-    explicit persistent_b_tree_array(const std::vector<T>& v) {
+    persistent_nary_tree_array() = default;
+    explicit persistent_nary_tree_array(const std::vector<T>& v) {
         for(size_t i = 0; i < v.size(); ++i) {
             destructive_set(i, v[i]);
         }
     }
-	explicit persistent_b_tree_array(size_t n) {
+	explicit persistent_nary_tree_array(size_t n) {
 		for(size_t i = 0; i < n; ++i) {
 			destructive_set(i, T());
 		}
 	}
-	explicit persistent_b_tree_array(size_t n, T val) {
+	explicit persistent_nary_tree_array(size_t n, T val) {
 		for(size_t i = 0; i < n; ++i) {
 			destructive_set(i, val);
 		}
 	}
     
-    persistent_b_tree_array(const persistent_b_tree_array& other) 
+    persistent_nary_tree_array(const persistent_nary_tree_array& other) 
         : root(other.root) {}
 	
-	persistent_b_tree_array(persistent_b_tree_array&& other) noexcept
+	persistent_nary_tree_array(persistent_nary_tree_array&& other) noexcept
         : root(std::exchange(other.root, nullptr)) {}
 	
-	void swap(persistent_b_tree_array& other) noexcept {
+	void swap(persistent_nary_tree_array& other) noexcept {
 		std::swap(root, other.root);
 	}
 	
-	persistent_b_tree_array& operator=(persistent_b_tree_array other) {
+	persistent_nary_tree_array& operator=(persistent_nary_tree_array other) {
         swap(other);
         return *this;
     }
@@ -63,9 +63,9 @@ public:
 	
 	const T& operator[](size_t k) const { return get(k); }
 	
-    persistent_b_tree_array set(size_t k, const T& x) const {
+    persistent_nary_tree_array set(size_t k, const T& x) const {
         NodePtr cur = root ? std::make_shared<Node>(*root) : std::make_shared<Node>();
-        persistent_b_tree_array res(cur);
+        persistent_nary_tree_array res(cur);
         while(k) {
             size_t i = k % B;
             cur->ch[i] = cur->ch[i] ? std::make_shared<Node>(*(cur->ch[i])) : std::make_shared<Node>();
@@ -89,7 +89,7 @@ private:
         cur->val = x;
     }
     
-    explicit persistent_b_tree_array(const NodePtr& root) : root(root) {}
+    explicit persistent_nary_tree_array(const NodePtr& root) : root(root) {}
 };
 
 } // namespace stk

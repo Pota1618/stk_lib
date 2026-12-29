@@ -2,16 +2,20 @@
 // https://atcoder.jp/contests/abc272/tasks/abc272_e
 
 #include <vector>
+#pragma once
+
 #include <set>
 
 using namespace std;
 
-class Mex {
+namespace stk {
+
+class mex {
 	int N;
 	set<int> st;
 	vector<int> cnt;
 public:
-	Mex(int max_n) : N(max_n), cnt(N + 1) {
+	mex(int max_n) : N(max_n), cnt(N + 1) {
 		for (int i = 0; i <= N; ++i) st.emplace(i);
 	}
 
@@ -30,3 +34,5 @@ public:
 
 	int operator()() const { return *st.begin(); }
 };
+
+} // namespace stk

@@ -1,3 +1,5 @@
+#pragma once
+
 #include <iostream>
 #include <vector>
 #include <algorithm>
@@ -5,20 +7,20 @@
 #include <numeric>
 #include <cassert>
 
-using namespace std;
+namespace stk {
 
 /**
  * 開区間 [l, r) で値の有無を管理する集合。
  * 全ての区間が互いに重ならないようマージしながら管理している。
  */
 template<typename T = long long>
-class RangeSet {
+class range_set {
 private:
-    map<T, T> mp; // 区間 [l, r) の集合。l で二分探索したいので map でもつ。
-    using map_iterator = map<T, T>::iterator;
-    constexpr static T INF = numeric_limits<T>::max() / 2;
+    std::map<T, T> mp; // 区間 [l, r) の集合。l で二分探索したいので std::map でもつ。
+    using map_iterator = std::map<T, T>::iterator;
+    constexpr static T INF = std::numeric_limits<T>::max() / 2;
 public:
-    RangeSet() : mp() {
+    range_set() : mp() {
         mp[INF] = INF;
         mp[-INF] = -INF;
     }
@@ -143,11 +145,13 @@ public:
     
     void print() {
         for(map_iterator it = ++mp.begin(); it != --mp.end(); ++it) {
-            cout << "[" << it->first << ", " << it->second << ") ";
+            std::cout << "[" << it->first << ", " << it->second << ") ";
         }
-        cout << endl;
+        std::cout << std::endl;
     }
 };
+
+} // namespace stk
 
 /*
 // https://codeforces.com/contest/915/problem/E
@@ -157,7 +161,7 @@ int main() {
 
     int N, Q; cin >> N >> Q;
     int ans = 0;
-    RangeSet<int> st;
+    range_set<int> st;
     ans += st.emplace(1, N + 1);
     while(Q--) {
         int l, r, k; cin >> l >> r >> k;
