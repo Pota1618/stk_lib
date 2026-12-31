@@ -4,79 +4,9 @@
 #include <algorithm>
 #include <cassert>
 
-#include "stk/internal/storage.hpp"
+#include "splay_top_tree_node.hpp"
 
 namespace stk {
-
-struct top_tree_vertex {
-    using edge_ptr_type = std::int64_t;
-
-    edge_ptr_type head = 0;
-    bool exposed = false;
-
-    constexpr bool isolated() const {
-        return head == 0;
-    }
-};
-
-struct top_tree_edge {
-    using vertex_ptr_type = std::int64_t;
-    using edge_ptr_type = std::int64_t;
-    using node_ptr_type = std::int64_t;
-
-    vertex_ptr_type endpoints[2] = {};
-    edge_ptr_type prev[2] = {};
-    edge_ptr_type next[2] = {};
-
-    node_ptr_type leaf = 0;
-
-    constexpr int index(vertex_ptr_type v) const {
-        return endpoints[1] == v;
-    }
-
-    constexpr vertex_ptr_type other(vertex_ptr_type v) const {
-        return endpoints[index(v) ^ 1];
-    }
-};
-
-struct splay_top_tree_node {
-    using node_type = splay_top_tree_node;
-    using node_ptr_type = std::int64_t;
-    using edge_ptr_type = std::int64_t;
-
-    edge_ptr_type edge = 0;
-    node_ptr_type parent = 0;
-    node_ptr_type left = 0;
-    node_ptr_type right = 0;
-
-    std::uint8_t boundary_count = 0;
-    bool rev = false;
-
-    constexpr bool is_leaf() const { return left == 0; }
-    constexpr bool is_path() const { return boundary_count == 2; }
-    constexpr bool is_point() const { return boundary_count <= 1; }
-    
-    void flip() {
-        rev ^= 1;
-    }
-
-    void propagate(node_type& l, node_type& r) {
-        if (!rev) return;
-
-        std::swap(left, right);
-        l.flip();
-        r.flip();
-        rev = false;
-    }
-    
-    // # of middle_boundaries = [今の boundary count] - ([左の境界が二つある] + [右の境界が二つある]) > 0
-    // 境界をくっつけて新たなクラスターをつくる時の話。
-    // 境界の個数がパスグラフからの綺麗な一般化になっているので、これが成り立つ。
-    // パス同士をマージすると境界が三つになるので、is_path が同時に二つ成り立つことはない
-    constexpr bool has_middle_boundary(const node_type& l, const node_type& r) const {
-        return boundary_count > l.is_path() + r.is_path();
-    }
-};
 
 template <class Node>
 class splay_top_tree {
@@ -84,8 +14,10 @@ public:
     using node_type = Node;
     using node_ptr_type = node_type::node_ptr_type;
 
-    using vertex_type = top_tree_vertex;
-    using edge_type = top_tree_edge;
+    using vertex_value_type = node_type::vertex_value_type;
+    using vertex_type = top_tree_vertex<vertex_value_type>;
+    using edge_value_type = node_type::edge_value_type;
+    using edge_type = top_tree_edge<edge_value_type>;
 
     using vertex_ptr_type = edge_type::vertex_ptr_type;
     using edge_ptr_type = edge_type::edge_ptr_type;
@@ -100,7 +32,7 @@ public:
 public:
     explicit splay_top_tree(int n) : vertices(n) {}
 
-    edge_ptr_type link(vertex_ptr_type u, vertex_ptr_type v) {
+    edge_ptr_type link(vertex_ptr_type u, vertex_ptr_type v, edge_value_type value = node_type::default_edge_value) {
         assert(!connected(u, v));
         
         // Expose endpoints
@@ -118,6 +50,7 @@ public:
 
         // Create edge
         auto e = edges.allocate();
+        edges[e].value = std::move(value);
         edges[e].endpoints[0] = u;
         edges[e].endpoints[1] = v;
         insert_edge(e);
@@ -126,15 +59,16 @@ public:
         auto t = pool.allocate();
         pool[t].edge = e;
         pool[t].boundary_count = (tu != 0) + (tv != 0);
+        update(t);  // 追加
         edges[e].leaf = t;
 
         // Join clusters
         if (tu != 0) {
-            t = join(tu, t, tv != 0);
+            t = join(tu, t, tv != 0, u);
         }
 
         if (tv != 0) {
-            t = join(t, tv, 0);
+            t = join(t, tv, 0, v);
         }
 
         return e;
@@ -184,6 +118,22 @@ public:
         return ru == rv;
     }
     
+    std::int64_t distance(vertex_ptr_type u, vertex_ptr_type v) {
+        if (u == v) return 0;
+        if (!connected(u, v)) return -1;
+
+        expose(u);
+        auto root = expose(v);
+
+        auto ans = pool[root].distance;
+
+        deexpose(v);
+        deexpose(u);
+
+        return ans;
+    }
+    
+private:
     void push(node_ptr_type v) {
         auto& node = pool[v];
         if (node.is_leaf()) return;
@@ -268,6 +218,9 @@ public:
         // Reconnect parents
         pool[x].parent = g;
         pool[u].parent = p;
+        
+        // Update center
+        std::swap(pool[p].center, pool[g].center);
 
         // Update boundary count
         pool[p].boundary_count = 1 + new_parent_is_path;
@@ -275,6 +228,9 @@ public:
         // Restore orientation invariant
         if (flip_parent) pool[p].flip();
         if (flip_grandparent) pool[g].flip();
+        
+        update(p);  // 追加
+        update(g);  // 追加
     }
     
     node_ptr_type semi_splay_step(node_ptr_type x) {
@@ -455,8 +411,10 @@ public:
         return last_middle_node;
     }
     
-    node_ptr_type expose(vertex_ptr_type v) {
+    node_ptr_type expose(vertex_ptr_type v, node_ptr_type* consumed = nullptr) {
         auto x = find_consuming_node(v);
+        
+        if (consumed) *consumed = 0;
 
         // Isolated vertex
         if (x == 0) {
@@ -479,6 +437,8 @@ public:
 
         // Move the consuming node close to the root
         full_splay(x);
+        
+        if(consumed) *consumed = x;
 
         // Update boundary counts
         node_ptr_type root = 0;
@@ -486,6 +446,7 @@ public:
         while (x != 0) {
             root = x;
             ++pool[x].boundary_count;
+            update(x);  // 追加
             x = pool[x].parent;
         }
 
@@ -501,6 +462,7 @@ public:
         while (x != 0) {
             root = x;
             --pool[x].boundary_count;
+            update(x);  // 追加
             x = pool[x].parent;
         }
 
@@ -508,16 +470,18 @@ public:
         return root;
     }
     
-    node_ptr_type join(node_ptr_type l, node_ptr_type r, std::uint8_t boundary_count) {
+    node_ptr_type join(node_ptr_type l, node_ptr_type r, std::uint8_t boundary_count, vertex_ptr_type center) {
         auto x = pool.allocate();
 
         pool[x].left = l;
         pool[x].right = r;
         pool[x].boundary_count = boundary_count;
+        pool[x].center = center;
 
         pool[l].parent = x;
         pool[r].parent = x;
 
+        update(x);  // 追加
         return x;
     }
     
@@ -581,6 +545,126 @@ public:
         }
 
         return x;
+    }
+    
+    void update(node_ptr_type x) {
+        auto& node = pool[x];
+
+        if (node.is_leaf()) {
+            if constexpr (requires {
+                node.update(edges[node.edge].value);
+            }) {
+                node.update(edges[node.edge].value);
+            }
+            else {
+                node.update();
+            }
+            return;
+        }
+
+        const auto& l = pool[node.left];
+        const auto& r = pool[node.right];
+
+        if constexpr (requires {
+            node.update(l, r, vertices[node.center].value);
+        }) {
+            node.update(l, r, vertices[node.center].value);
+        }
+        else {
+            node.update(l, r);
+        }
+    }
+
+public:
+    void add(vertex_ptr_type v, std::int64_t delta) {
+        expose(v);
+        vertices[v].value += delta;
+        deexpose(v);
+    }
+    
+    void set(vertex_ptr_type v, const vertex_value_type& value) {
+        expose(v);
+        vertices[v].value = value;
+        deexpose(v);
+    }
+    
+    auto diameter(vertex_ptr_type v) {
+        auto root = find_root(v);
+
+        return root == 0
+            ? edge_value_type{}
+            : pool[root].diameter;
+    }
+    
+    void set_edge(edge_ptr_type e, edge_value_type value) {
+        auto x = edges[e].leaf;
+
+        full_splay(x);
+
+        edges[e].value = std::move(value);
+
+        while (x != 0) {
+            update(x);
+            x = pool[x].parent;
+        }
+    }
+    
+    std::int64_t path_sum(vertex_ptr_type u, vertex_ptr_type v) {
+        if (u == v) return vertices[u].value;
+
+        assert(connected(u, v));
+
+        expose(u);
+        auto root = expose(v);
+
+        auto ans = vertices[u].value
+                + pool[root].sum
+                + vertices[v].value;
+
+        deexpose(v);
+        deexpose(u);
+
+        return ans;
+    }
+    
+    vertex_value_type path_prod(vertex_ptr_type u, vertex_ptr_type v) {
+        using M = typename node_type::monoid_type;
+
+        if (u == v) return vertices[u].value;
+
+        assert(connected(u, v));
+
+        expose(u);
+
+        node_ptr_type c;
+        auto root = expose(v, &c);
+
+        const auto& r = pool[root];
+
+        bool v_left;
+
+        if (r.is_leaf()) {
+            v_left = edges[r.edge].endpoints[r.rev] == v;
+        }
+        else if (c == root) {
+            v_left = !has_left_boundary(root);
+        }
+        else {
+            assert(pool[c].parent == root);
+            v_left = is_left_child(c) != r.rev;
+        }
+
+        const auto& mid = v_left ? r.backward() : r.forward();
+
+        auto ans = M::op(
+            vertices[v].value,
+            M::op(mid, vertices[u].value)
+        );
+
+        deexpose(v);
+        deexpose(u);
+
+        return ans;
     }
 };
 
