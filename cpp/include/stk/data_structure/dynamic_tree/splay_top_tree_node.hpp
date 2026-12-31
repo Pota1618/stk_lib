@@ -260,4 +260,23 @@ struct diameter_node : splay_top_tree_node {
     }
 };
 
+struct subtree_sum_node : splay_top_tree_node {
+    using node_type = subtree_sum_node;
+    using value_type = std::int64_t;
+
+    value_type sum = 0;
+
+    void update_leaf(value_type a, value_type b) {
+        sum = a + b;
+    }
+
+    void update(const node_type& l, const node_type& r, value_type value) {
+        sum = l.sum + r.sum;
+
+        if (!has_middle_boundary(l, r)) {
+            sum += value;
+        }
+    }
+};
+
 } // namespace stk

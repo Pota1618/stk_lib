@@ -14,7 +14,7 @@ int main() {
     stk::test::random_generator rng;
     // using edge_value_type = Node::edge_value_type;
     
-    for(int qi = 0; qi < 1000; ++qi) {
+    for(int qi = 0; qi < 5000; ++qi) {
         int q = rng.integer(0, 3);
         if(q == 0) {
             int u = rng.integer(0, N);
@@ -30,8 +30,9 @@ int main() {
             if(cut) tree.cut(u, v);
         }
         else {
-            auto d0 = tree.diameter(0);
-            auto d1 = ntree.diameter(0);
+            int r = rng.integer(0, N);
+            auto d0 = tree.diameter(r);
+            auto d1 = ntree.diameter(r);
             assert(d0 == d1);
         }
     }

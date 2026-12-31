@@ -439,6 +439,9 @@ private:
         full_splay(x);
         
         if(consumed) *consumed = x;
+        
+        // update() で参照されるかもしれないので先に更新
+        vertices[v].exposed = true;
 
         // Update boundary counts
         node_ptr_type root = 0;
@@ -450,7 +453,6 @@ private:
             x = pool[x].parent;
         }
 
-        vertices[v].exposed = true;
         return root;
     }
     
@@ -458,6 +460,9 @@ private:
         auto x = find_consuming_node(v);
 
         node_ptr_type root = 0;
+        
+        // update() で参照されるかもしれないので先に更新
+        vertices[v].exposed = false;
 
         while (x != 0) {
             root = x;
@@ -466,7 +471,6 @@ private:
             x = pool[x].parent;
         }
 
-        vertices[v].exposed = false;
         return root;
     }
     
@@ -551,14 +555,31 @@ private:
         auto& node = pool[x];
 
         if (node.is_leaf()) {
+            const auto& e = edges[node.edge];
+
             if constexpr (requires {
-                node.update(edges[node.edge].value);
+                node.update_leaf(
+                    vertices[e.endpoints[0]].value,
+                    vertices[e.endpoints[1]].value
+                );
             }) {
-                node.update(edges[node.edge].value);
+                // 部分木和
+                node.update_leaf(
+                    contribution(e.endpoints[0]),
+                    contribution(e.endpoints[1])
+                );
+            }
+            else if constexpr (requires {
+                node.update(e.value);
+            }) {
+                // 直径
+                node.update(e.value);
             }
             else {
+                // パス積
                 node.update();
             }
+
             return;
         }
 
@@ -573,6 +594,14 @@ private:
         else {
             node.update(l, r);
         }
+    }
+    
+    vertex_value_type contribution(vertex_ptr_type v) const {
+        if (vertices[v].exposed || degree_at_least_two(v)) {
+            return vertex_value_type{};
+        }
+
+        return vertices[v].value;
     }
 
 public:
@@ -663,6 +692,43 @@ public:
 
         deexpose(v);
         deexpose(u);
+
+        return ans;
+    }
+    
+    std::int64_t subtree_sum(vertex_ptr_type v, vertex_ptr_type p) {
+        assert(v != p);
+
+        expose(v);
+        auto x = expose(p);
+
+        assert(x != 0 && pool[x].is_path());
+
+        auto ans = vertices[v].value;
+
+        while (!pool[x].is_leaf()) {
+            auto l = pool[x].left;
+            auto r = pool[x].right;
+
+            assert(pool[l].is_path() != pool[r].is_path());
+
+            // l: Path Cluster
+            // r: Point Cluster
+            if (!pool[l].is_path()) {
+                std::swap(l, r);
+            }
+
+            if (pool[x].center == v) {
+                ans += pool[r].sum;
+            }
+
+            x = l;
+        }
+
+        semi_splay(x);
+
+        deexpose(p);
+        deexpose(v);
 
         return ans;
     }
