@@ -53,70 +53,55 @@ C++ の標準ライブラリ以外にはひとつも依存していません。A
 
 ## 今やってること
 
-永続二分木があまりに遅かったため、メモリプールを使用した実装に移行中。粗方完了。
-イテレータ周りがまだ標準要件を満たしきれていないので、そのうち改修。
-データ構造のインターフェースを整備中。大量に残っている古い命名規則もそのうち直す。
+Top Tree による動的木・森に対するクエリ及び有名問題の実装。
 
-## 現在の実装状況
+遅延評価による部分木及びパス作用を先に実装しないと面倒なことになるかもしれないのでそれが最優先。
 
-パスコピーを含むノードとリソース管理の責務を allocator へ分離。これにより ordered set/multiset とその永続を含む型すべてが統合された。
-duplicate_node を手動で行っていた部分が、pool.writeble(node_ptr) として問い合わせる形になったことで、パスコピーをしない allocator では何もしないだけで対応できるようになったことが大きい。
+Top Tree のインターフェース策定中。Splay ベースのものを実装しとりあえず Library Checker の以下の問題と重み付き直径や距離が手元のランダムテストを通過することを確認。
 
-- AVL 木
-  - [x] 厳密な所有権ポリシーに従う実装
-  - [x] `has_lazy` フラグの `subtree_info` への bit packing
-- RBST
-  - [x] 厳密な所有権ポリシーに従う実装
-  - [x] `has_lazy` フラグによるパスコピー最適化
-- 赤黒木
-  - [ ] なにもできてない
-- データ構造 (永続を含む) の所有権ポリシーに従う実装
-  - [x] 配列
-  - [x] 集合
-  - [x] 連想配列
-- その他
-  - [x] ref count allocator
-  - [ ] より良いテスト実行環境
+- Library Checker
+  - Dynamic Tree Vertex Add Path Sum
+  - Dynamic Tree Vertex Set Path Composite
+  - Dynamic Tree Vertex Add Subtree Sum
+- 手元のランダムテスト
+  - 動的重み付き直径
+  - 動的距離
+  - 動的連結性
 
-すべてのテストをパス
-```cpp
-#include "tests/data_structure/binary_tree/randomized_tree/array.hpp"
-#include "tests/data_structure/binary_tree/randomized_tree/lazy_array.hpp"
-#include "tests/data_structure/binary_tree/randomized_tree/persistent_array.hpp"
-#include "tests/data_structure/binary_tree/randomized_tree/persistent_lazy_array.hpp"
-#include "tests/data_structure/binary_tree/randomized_tree/set.hpp"
-#include "tests/data_structure/binary_tree/randomized_tree/persistent_set.hpp"
-#include "tests/data_structure/binary_tree/randomized_tree/map.hpp"
+dp を載せることに向けた問題の分類及び Concepts の策定中。現在の問題ごとに特殊化された実装を順次一般化予定。
 
-#include "tests/data_structure/binary_tree/avl_tree/array.hpp"
-#include "tests/data_structure/binary_tree/avl_tree/lazy_array.hpp"
-#include "tests/data_structure/binary_tree/avl_tree/persistent_array.hpp"
-#include "tests/data_structure/binary_tree/avl_tree/persistent_lazy_array.hpp"
-#include "tests/data_structure/binary_tree/avl_tree/set.hpp"
-#include "tests/data_structure/binary_tree/avl_tree/persistent_set.hpp"
-#include "tests/data_structure/binary_tree/avl_tree/map.hpp"
+```mermaid
+flowchart LR
+    A["Top Tree Core"]
+    A --> B["汎用クラスタ DP"]
 
-int main() {
-    stk::test::randomized_tree_array_test();
-    stk::test::randomized_tree_lazy_array_test();
-    stk::test::randomized_tree_persistent_array_test();
-    stk::test::randomized_tree_persistent_lazy_array_test();
-    stk::test::randomized_tree_set_test();
-    stk::test::randomized_tree_persistent_set_test();
-    stk::test::randomized_tree_map_test();
-    
-    stk::test::avl_tree_array_test();
-    stk::test::avl_tree_lazy_array_test();
-    stk::test::avl_tree_persistent_array_test();
-    stk::test::avl_tree_persistent_lazy_array_test();
-    stk::test::avl_tree_set_test();
-    stk::test::avl_tree_persistent_set_test();
-    stk::test::avl_tree_map_test();
-}
+    B --> C["パスの集約"]
+    B --> D["部分木の集約"]
+    B --> E["問題固有の木 DP"]
+
+    C --> F["頂点・辺のパス積"]
+    D --> G["頂点・辺の部分木積"]
+
+    E --> H["直径"]
+    E --> I["最近傍の印付き頂点"]
+    E --> J["最大重み独立集合"]
+    E --> K["最大マッチング"]
 ```
 
-## 所有権とかそのポリシーとかの話
-[こちら](./docs/cpp/data_structure/binary_tree/ownership_notes.md)
+当面のロードマップはこんな感じ。
+| 順番 | 内容 |
+|---:|---|
+| 1 | 頂点の値と遅延作用の保持方法の検討 |
+| 2 | 内部頂点数の管理 |
+| 3 | 加算専用の `apply` の実装 |
+| 4 | 葉・内部ノードへの遅延伝播 |
+| 5 | `rotate_up`、`expose`、`deexpose` の修正 |
+| 6 | `link`、`cut`、頂点更新との整合性の確認 |
+| 7 | `subtree_add` の実装 |
+| 8 | ランダムテスト・Library Checker での検証 |
+| 9 | パス作用への拡張可能性と計算量の確認 |
+| 10 | DP と遅延作用の一般化 |
+
 
 ## ディレクトリ構成
 
