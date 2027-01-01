@@ -44,99 +44,89 @@ struct top_tree_edge {
     }
 };
 
-struct splay_top_tree_node {
-    using node_type = splay_top_tree_node;
-    using node_ptr_type = std::int64_t;
-    using edge_ptr_type = std::int64_t;
-    using vertex_ptr_type = std::int64_t;
-    
+struct top_tree_cluster_base {
     using vertex_value_type = std::int64_t;
     using edge_value_type = internal::empty<struct edge_value_tag>;
 
     static constexpr edge_value_type default_edge_value{};
-
-    vertex_ptr_type center = -1; // 左右の子の共有頂点
-    edge_ptr_type edge = 0;
-    node_ptr_type parent = 0;
-    node_ptr_type left = 0;
-    node_ptr_type right = 0;
-
+    
     std::uint8_t boundary_count = 0;
-    bool rev = false;
 
-    constexpr bool is_leaf() const { return left == 0; }
-    constexpr bool is_path() const { return boundary_count == 2; }
-    constexpr bool is_point() const { return boundary_count <= 1; }
-    
-    void flip() {
-        rev ^= 1;
+    constexpr bool is_path() const {
+        return boundary_count == 2;
     }
 
-    void propagate(node_type& l, node_type& r) {
-        if (!rev) return;
-
-        std::swap(left, right);
-        l.flip();
-        r.flip();
-        rev = false;
+    constexpr bool is_point() const {
+        return boundary_count <= 1;
     }
-    
-    // # of middle_boundaries = [今の boundary count] - ([左の境界が二つある] + [右の境界が二つある]) > 0
-    // 境界をくっつけて新たなクラスターをつくる時の話。
-    // 境界の個数がパスグラフからの綺麗な一般化になっているので、これが成り立つ。
-    constexpr bool has_middle_boundary(const node_type& l, const node_type& r) const {
+
+    constexpr bool has_middle_boundary(
+        const top_tree_cluster_base& l,
+        const top_tree_cluster_base& r
+    ) const {
         return boundary_count > l.is_path() + r.is_path();
     }
-    
-    void update() {}
-
-    void update(const node_type&, const node_type&) {}
 };
 
-struct distance_top_tree_node : splay_top_tree_node {
-    using node_type = distance_top_tree_node;
+struct empty_top_tree_dp : top_tree_cluster_base {
+    void leaf() {}
 
+    void join(
+        const empty_top_tree_dp&,
+        const empty_top_tree_dp&
+    ) {}
+};
+
+struct distance_dp : top_tree_cluster_base {
     std::int64_t distance = 0;
 
-    void update() {
-        distance = is_path();
+    void leaf() {
+        distance = is_path() ? 1 : 0;
     }
 
-    void update(const node_type& l, const node_type& r) {
-        distance = is_path() ? l.distance + r.distance : 0;
+    void join(
+        const distance_dp& l,
+        const distance_dp& r
+    ) {
+        distance = is_path()
+            ? l.distance + r.distance
+            : 0;
     }
 };
 
-struct path_sum_node : splay_top_tree_node {
-    using base_type = splay_top_tree_node;
-    using node_type = path_sum_node;
+struct weighted_distance_dp : distance_dp {
+    using edge_value_type = std::int64_t;
+
+    static constexpr edge_value_type default_edge_value = 1;
+
+    void leaf(edge_value_type w) {
+        distance = is_path() ? w : 0;
+    }
+};
+
+struct path_sum_dp : top_tree_cluster_base {
+    using vertex_value_type = std::int64_t;
 
     std::int64_t sum = 0;
-    
     std::int64_t count = 0;
     std::int64_t lazy = 0;
 
     void apply(std::int64_t delta) {
         if (count == 0) return;
+
         sum += delta * count;
         lazy += delta;
     }
 
-    void propagate(node_type& l, node_type& r, std::int64_t& value) {
-        if (lazy != 0) {
-            l.apply(lazy);
-            r.apply(lazy);
-            if (l.is_path() && r.is_path()) value += lazy;
-            lazy = 0;
-        }
-        base_type::propagate(l, r);
-    }
-
-    void update() {
+    void leaf() {
         sum = count = 0;
     }
 
-    void update(const node_type& l, const node_type& r, std::int64_t value) {
+    void join(
+        const path_sum_dp& l,
+        const path_sum_dp& r,
+        const vertex_value_type& value
+    ) {
         if (!is_path()) {
             sum = count = 0;
             return;
@@ -150,73 +140,26 @@ struct path_sum_node : splay_top_tree_node {
             ++count;
         }
     }
-};
 
-template <monoid_concept M>
-struct path_prod_node : splay_top_tree_node {
-    using base_type = splay_top_tree_node;
-    using monoid_type = M;
-    using node_type = path_prod_node;
-    using value_type = M::value_type;
-    using vertex_value_type = value_type;
-
-    value_type prod = M::e();
-    value_type prod_rev = M::e();
-
-    const value_type& forward() const {
-        return rev ? prod_rev : prod;
-    }
-
-    const value_type& backward() const {
-        return rev ? prod : prod_rev;
-    }
-
-    void propagate(node_type& l, node_type& r) {
-        if (!rev) return;
-
-        std::swap(prod, prod_rev);
-        base_type::propagate(l, r);
-    }
-
-    void update() {
-        prod = prod_rev = M::e();
-    }
-
-    void update(
-        const node_type& l,
-        const node_type& r,
-        const value_type& value
+    void propagate(
+        path_sum_dp& l,
+        path_sum_dp& r,
+        vertex_value_type& value
     ) {
-        if (!is_path()) {
-            prod = prod_rev = M::e();
-            return;
-        }
+        if (lazy != 0) {
+            l.apply(lazy);
+            r.apply(lazy);
 
-        // compress
-        if (l.is_path() && r.is_path()) {
-            prod = M::op(
-                r.forward(),
-                M::op(value, l.forward())
-            );
+            if (l.is_path() && r.is_path()) {
+                value += lazy;
+            }
 
-            prod_rev = M::op(
-                l.backward(),
-                M::op(value, r.backward())
-            );
-        }
-        // rake
-        else {
-            const auto& child = l.is_path() ? l : r;
-
-            prod = child.forward();
-            prod_rev = child.backward();
+            lazy = 0;
         }
     }
 };
 
-struct diameter_node : splay_top_tree_node {
-    using base_type = splay_top_tree_node;
-    using node_type = diameter_node;
+struct diameter_dp : top_tree_cluster_base {
     using value_type = std::int64_t;
     using edge_value_type = value_type;
 
@@ -227,32 +170,24 @@ struct diameter_node : splay_top_tree_node {
     value_type left_max = 0;
     value_type right_max = 0;
 
-    value_type left_far() const {
-        return rev ? right_max : left_max;
-    }
-
-    value_type right_far() const {
-        return rev ? left_max : right_max;
-    }
-
-    void propagate(node_type& l, node_type& r) {
-        if (!rev) return;
-
+    void reverse() {
         std::swap(left_max, right_max);
-        base_type::propagate(l, r);
     }
-    
-    void update(value_type w) {
+
+    void leaf(edge_value_type w) {
         diameter = w;
         length = is_path() ? w : 0;
         left_max = right_max = boundary_count ? w : 0;
     }
-    
-    void update(const node_type& l, const node_type& r) {
+
+    void join(
+        const diameter_dp& l,
+        const diameter_dp& r
+    ) {
         diameter = std::max({
             l.diameter,
             r.diameter,
-            l.right_far() + r.left_far()
+            l.right_max + r.left_max
         });
 
         length = is_path() ? l.length + r.length : 0;
@@ -263,13 +198,13 @@ struct diameter_node : splay_top_tree_node {
         }
 
         auto a = std::max(
-            l.left_far(),
-            l.length + r.left_far()
+            l.left_max,
+            l.length + r.left_max
         );
 
         auto b = std::max(
-            r.right_far(),
-            r.length + l.right_far()
+            r.right_max,
+            r.length + l.right_max
         );
 
         if (is_path()) {
@@ -281,6 +216,168 @@ struct diameter_node : splay_top_tree_node {
         }
     }
 };
+
+template <monoid_concept M>
+struct path_prod_dp : top_tree_cluster_base {
+    using monoid_type = M;
+    using vertex_value_type = typename M::value_type;
+
+    vertex_value_type prod = M::e();
+    vertex_value_type prod_rev = M::e();
+
+    void reverse() {
+        std::swap(prod, prod_rev);
+    }
+
+    void leaf() {
+        prod = prod_rev = M::e();
+    }
+
+    void join(
+        const path_prod_dp& l,
+        const path_prod_dp& r,
+        const vertex_value_type& value
+    ) {
+        if (!is_path()) {
+            prod = prod_rev = M::e();
+        }
+        else if (l.is_path() && r.is_path()) {
+            // Compress
+            prod = M::op(
+                r.prod,
+                M::op(value, l.prod)
+            );
+
+            prod_rev = M::op(
+                l.prod_rev,
+                M::op(value, r.prod_rev)
+            );
+        }
+        else {
+            // Rake
+            const auto& child = l.is_path() ? l : r;
+
+            prod = child.prod;
+            prod_rev = child.prod_rev;
+        }
+    }
+};
+
+template <class DP>
+struct splay_top_tree_dp_node {
+    using node_type = splay_top_tree_dp_node;
+    using dp_type = DP;
+
+    using node_ptr_type = std::int64_t;
+    using edge_ptr_type = std::int64_t;
+    using vertex_ptr_type = std::int64_t;
+
+    using vertex_value_type = typename dp_type::vertex_value_type;
+    using edge_value_type = typename dp_type::edge_value_type;
+
+    static constexpr edge_value_type default_edge_value = dp_type::default_edge_value;
+    
+    vertex_ptr_type center = -1;
+    edge_ptr_type edge = 0;
+
+    node_ptr_type parent = 0;
+    node_ptr_type left = 0;
+    node_ptr_type right = 0;
+
+    bool rev = false;
+
+    dp_type cluster{};
+
+    constexpr bool is_leaf() const {
+        return left == 0;
+    }
+
+    constexpr bool is_path() const {
+        return cluster.is_path();
+    }
+
+    constexpr bool is_point() const {
+        return cluster.is_point();
+    }
+
+    constexpr bool has_middle_boundary(
+        const node_type& l,
+        const node_type& r
+    ) const {
+        return cluster.has_middle_boundary(l.cluster, r.cluster);
+    }
+
+    void flip() {
+        rev ^= 1;
+        reverse_cluster();
+    }
+
+    void propagate(node_type& l, node_type& r) {
+        if (!rev) return;
+
+        std::swap(left, right);
+        l.flip();
+        r.flip();
+
+        rev = false;
+    }
+    
+    void propagate(
+        node_type& l,
+        node_type& r,
+        vertex_value_type& value
+    ) requires requires { cluster.propagate(l.cluster, r.cluster, value); } {
+        cluster.propagate(l.cluster, r.cluster, value);
+
+        propagate(l, r);
+    }
+
+    void update() requires requires { cluster.leaf(); } {
+        cluster.leaf();
+        if (rev) reverse_cluster();
+    }
+
+    void update(const edge_value_type& w) requires requires { cluster.leaf(w); } {
+        cluster.leaf(w);
+        if (rev) reverse_cluster();
+    }
+
+    void update(
+        const node_type& l,
+        const node_type& r
+    ) requires requires { cluster.join(l.cluster, r.cluster); } {
+        cluster.join(l.cluster, r.cluster);
+        if (rev) reverse_cluster();
+    }
+
+    void update(
+        const node_type& l,
+        const node_type& r,
+        const vertex_value_type& value
+    ) requires requires { cluster.join(l.cluster, r.cluster, value); } {
+        cluster.join(l.cluster, r.cluster, value);
+        if (rev) reverse_cluster();
+    }
+    
+    void reverse_cluster() {
+        if constexpr (requires { cluster.reverse(); }) {
+            cluster.reverse();
+        }
+    }
+};
+
+using splay_top_tree_node = splay_top_tree_dp_node<empty_top_tree_dp>;
+
+using distance_top_tree_node = splay_top_tree_dp_node<distance_dp>;
+
+using weighted_distance_top_tree_node = splay_top_tree_dp_node<weighted_distance_dp>;
+
+using path_sum_node = splay_top_tree_dp_node<path_sum_dp>;
+
+template <monoid_concept M>
+using path_prod_node = splay_top_tree_dp_node<path_prod_dp<M>>;
+
+using diameter_node = splay_top_tree_dp_node<diameter_dp>;
 
 struct subtree_sum_node : splay_top_tree_node {
     using base_type = splay_top_tree_node;
@@ -302,7 +399,7 @@ struct subtree_sum_node : splay_top_tree_node {
         sum = a + b;
 
         // 葉はちょうど2頂点を含む
-        count = 2 - boundary_count;
+        count = 2 - cluster.boundary_count;
     }
 
     void update(const node_type& l, const node_type& r, value_type value) {

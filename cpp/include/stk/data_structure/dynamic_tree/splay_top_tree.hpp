@@ -60,7 +60,7 @@ public:
         // Create leaf
         auto t = pool.allocate();
         pool[t].edge = e;
-        pool[t].boundary_count = (tu != 0) + (tv != 0);
+        pool[t].cluster.boundary_count = (tu != 0) + (tv != 0);
         update(t);  // 追加
         edges[e].leaf = t;
 
@@ -130,7 +130,7 @@ public:
         expose(u);
         auto root = expose(v);
 
-        auto ans = pool[root].distance;
+        auto ans = pool[root].cluster.distance;
 
         deexpose(v);
         deexpose(u);
@@ -262,7 +262,7 @@ private:
         std::swap(pool[p].center, pool[g].center);
 
         // Update boundary count
-        pool[p].boundary_count = 1 + new_parent_is_path;
+        pool[p].cluster.boundary_count = 1 + new_parent_is_path;
 
         // Restore orientation invariant
         if (flip_parent) pool[p].flip();
@@ -493,7 +493,7 @@ private:
 
         while (x != 0) {
             root = x;
-            ++pool[x].boundary_count;
+            ++pool[x].cluster.boundary_count;
             update(x);  // 追加
             x = pool[x].parent;
         }
@@ -514,7 +514,7 @@ private:
 
         while (x != 0) {
             root = x;
-            --pool[x].boundary_count;
+            --pool[x].cluster.boundary_count;
             update(x);
             x = pool[x].parent;
         }
@@ -527,7 +527,7 @@ private:
 
         pool[x].left = l;
         pool[x].right = r;
-        pool[x].boundary_count = boundary_count;
+        pool[x].cluster.boundary_count = boundary_count;
         pool[x].center = center;
 
         pool[l].parent = x;
@@ -688,7 +688,7 @@ public:
 
         return root == 0
             ? edge_value_type{}
-            : pool[root].diameter;
+            : pool[root].cluster.diameter;
     }
     
     void set_edge(edge_ptr_type e, edge_value_type value) {
@@ -714,7 +714,7 @@ public:
         expose(u);
         auto root = expose(v);
         vertices[u].value += delta;
-        pool[root].apply(delta);
+        pool[root].cluster.apply(delta);
         vertices[v].value += delta;
         deexpose(v);
         deexpose(u);
@@ -734,7 +734,7 @@ public:
         auto root = expose(v);
 
         auto ans = vertices[u].value
-                + pool[root].sum
+                + pool[root].cluster.sum
                 + vertices[v].value;
 
         deexpose(v);
@@ -744,7 +744,7 @@ public:
     }
     
     vertex_value_type path_prod(vertex_ptr_type u, vertex_ptr_type v) {
-        using M = typename node_type::monoid_type;
+        using M = typename node_type::dp_type::monoid_type;
 
         if (u == v) return vertices[u].value;
 
@@ -770,8 +770,8 @@ public:
             v_left = is_left_child(c) != r.rev;
         }
 
-        const auto& mid = v_left ? r.backward() : r.forward();
-
+        const auto& mid = v_left ? r.cluster.prod_rev : r.cluster.prod;
+        
         auto ans = M::op(
             vertices[v].value,
             M::op(mid, vertices[u].value)
