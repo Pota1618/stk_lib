@@ -28,6 +28,8 @@ public:
     std::vector<vertex_type> vertices;
     edge_allocator_type edges;
     allocator_type pool;
+private:
+    std::vector<node_ptr_type> path;
     
 public:
     explicit splay_top_tree(int n) : vertices(n) {}
@@ -81,6 +83,9 @@ public:
 
         // Move the leaf close to the root
         full_splay(x);
+        
+        // 解放するノードの遅延作用をすべて伝播する
+        push_path(x);
 
         // Remove the leaf and its ancestors
         delete_all_ancestors(x);
@@ -134,10 +139,44 @@ public:
     }
     
 private:
-    void push(node_ptr_type v) {
-        auto& node = pool[v];
-        if (node.is_leaf()) return;
-        node.propagate(pool[node.left], pool[node.right]);
+    void push(node_ptr_type x) {
+        auto& node = pool[x];
+
+        // 葉
+        if (node.is_leaf()) {
+            if constexpr (requires(vertex_value_type* p) {
+                node.propagate_leaf(p, p);
+            }) {
+                const auto& e = edges[node.edge];
+
+                auto target = [&](vertex_ptr_type v)
+                    -> vertex_value_type* {
+                    return is_boundary_of_leaf(v)
+                        ? nullptr
+                        : &vertices[v].value;
+                };
+
+                node.propagate_leaf(
+                    target(e.endpoints[0]),
+                    target(e.endpoints[1])
+                );
+            }
+
+            return;
+        }
+
+        // 内部ノード
+        auto& l = pool[node.left];
+        auto& r = pool[node.right];
+
+        if constexpr (requires {
+            node.propagate(l, r, vertices[node.center].value);
+        }) {
+            node.propagate(l, r, vertices[node.center].value);
+        }
+        else {
+            node.propagate(l, r);
+        }
     }
     
     // 同じ親をもつもう一方のノード
@@ -348,7 +387,7 @@ private:
 
         if (node.is_leaf()) {
             auto v = edges[node.edge].endpoints[node.rev];
-            return vertices[v].exposed || degree_at_least_two(v);
+            return is_boundary_of_leaf(v);
         }
 
         return pool[node.rev ? node.right : node.left].is_path();
@@ -359,7 +398,7 @@ private:
 
         if (node.is_leaf()) {
             auto v = edges[node.edge].endpoints[!node.rev];
-            return vertices[v].exposed || degree_at_least_two(v);
+            return is_boundary_of_leaf(v);
         }
 
         return pool[node.rev ? node.left : node.right].is_path();
@@ -440,6 +479,12 @@ private:
         
         if(consumed) *consumed = x;
         
+        // 境界を変更する前に遅延作用を解消
+        if (pool[x].parent != 0) {
+            push(pool[x].parent);
+        }
+        push(x);
+        
         // update() で参照されるかもしれないので先に更新
         vertices[v].exposed = true;
 
@@ -459,15 +504,18 @@ private:
     node_ptr_type deexpose(vertex_ptr_type v) {
         auto x = find_consuming_node(v);
 
+        // 指定解除前に根から伝播
+        push_path(x);
+
         node_ptr_type root = 0;
-        
+
         // update() で参照されるかもしれないので先に更新
         vertices[v].exposed = false;
 
         while (x != 0) {
             root = x;
             --pool[x].boundary_count;
-            update(x);  // 追加
+            update(x);
             x = pool[x].parent;
         }
 
@@ -597,13 +645,31 @@ private:
     }
     
     vertex_value_type contribution(vertex_ptr_type v) const {
-        if (vertices[v].exposed || degree_at_least_two(v)) {
+        if (is_boundary_of_leaf(v)) {
             return vertex_value_type{};
         }
 
         return vertices[v].value;
     }
+    
+    bool is_boundary_of_leaf(vertex_ptr_type v) const {
+        return vertices[v].exposed || degree_at_least_two(v);
+    }
 
+    void push_path(node_ptr_type x) {
+        path.clear();
+
+        while (x != 0) {
+            path.push_back(x);
+            x = pool[x].parent;
+        }
+
+        while (!path.empty()) {
+            push(path.back());
+            path.pop_back();
+        }
+    }
+    
 public:
     void add(vertex_ptr_type v, std::int64_t delta) {
         expose(v);
@@ -707,6 +773,8 @@ public:
         auto ans = vertices[v].value;
 
         while (!pool[x].is_leaf()) {
+            push(x);  // 追加
+            
             auto l = pool[x].left;
             auto r = pool[x].right;
 
@@ -731,6 +799,51 @@ public:
         deexpose(v);
 
         return ans;
+    }
+
+    void subtree_add(vertex_ptr_type v, vertex_ptr_type p, std::int64_t delta) {
+        assert(v != p);
+
+        expose(v);
+        auto x = expose(p);
+
+        assert(x != 0 && pool[x].is_path());
+
+        // 部分木の根は境界頂点なので直接更新する
+        vertices[v].value += delta;
+
+        // 辺 (v, p) に向かって下降する
+        while (!pool[x].is_leaf()) {
+            push(x);
+
+            auto l = pool[x].left;
+            auto r = pool[x].right;
+
+            assert(pool[l].is_path() != pool[r].is_path());
+
+            // l: Path Cluster
+            // r: Point Cluster
+            if (!pool[l].is_path()) {
+                std::swap(l, r);
+            }
+
+            // v 側の枝に作用を適用する
+            if (pool[x].center == v) {
+                pool[r].apply(delta);
+            }
+
+            x = l;
+        }
+
+        // 変更したクラスタの祖先を下から再計算する
+        for (auto y = pool[x].parent; y != 0; y = pool[y].parent) {
+            update(y);
+        }
+
+        semi_splay(x);
+
+        deexpose(p);
+        deexpose(v);
     }
 };
 

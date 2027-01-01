@@ -261,21 +261,61 @@ struct diameter_node : splay_top_tree_node {
 };
 
 struct subtree_sum_node : splay_top_tree_node {
+    using base_type = splay_top_tree_node;
     using node_type = subtree_sum_node;
     using value_type = std::int64_t;
 
     value_type sum = 0;
+    std::int64_t count = 0;
+    value_type lazy = 0;
+
+    void apply(value_type delta) {
+        if (count == 0) return;
+
+        sum += delta * count;
+        lazy += delta;
+    }
 
     void update_leaf(value_type a, value_type b) {
         sum = a + b;
+
+        // 葉はちょうど2頂点を含む
+        count = 2 - boundary_count;
     }
 
     void update(const node_type& l, const node_type& r, value_type value) {
         sum = l.sum + r.sum;
+        count = l.count + r.count;
 
+        // 共有頂点が内部に入る場合のみ加える
         if (!has_middle_boundary(l, r)) {
             sum += value;
+            ++count;
         }
+    }
+    
+    void propagate_leaf(value_type* a, value_type* b) {
+        if (lazy == 0) return;
+
+        if (a) *a += lazy;
+        if (b) *b += lazy;
+
+        lazy = 0;
+    }
+    
+    void propagate(node_type& l, node_type& r, value_type& value) {
+        if (lazy != 0) {
+            l.apply(lazy);
+            r.apply(lazy);
+
+            if (!has_middle_boundary(l, r)) {
+                value += lazy;
+            }
+
+            lazy = 0;
+        }
+
+        base_type::propagate(l, r);
     }
 };
 
