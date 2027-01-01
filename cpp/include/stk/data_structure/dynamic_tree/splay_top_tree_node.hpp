@@ -108,24 +108,46 @@ struct distance_top_tree_node : splay_top_tree_node {
 };
 
 struct path_sum_node : splay_top_tree_node {
+    using base_type = splay_top_tree_node;
     using node_type = path_sum_node;
 
     std::int64_t sum = 0;
+    
+    std::int64_t count = 0;
+    std::int64_t lazy = 0;
+
+    void apply(std::int64_t delta) {
+        if (count == 0) return;
+        sum += delta * count;
+        lazy += delta;
+    }
+
+    void propagate(node_type& l, node_type& r, std::int64_t& value) {
+        if (lazy != 0) {
+            l.apply(lazy);
+            r.apply(lazy);
+            if (l.is_path() && r.is_path()) value += lazy;
+            lazy = 0;
+        }
+        base_type::propagate(l, r);
+    }
 
     void update() {
-        sum = 0;
+        sum = count = 0;
     }
 
     void update(const node_type& l, const node_type& r, std::int64_t value) {
         if (!is_path()) {
-            sum = 0;
+            sum = count = 0;
             return;
         }
 
         sum = l.sum + r.sum;
+        count = l.count + r.count;
 
         if (l.is_path() && r.is_path()) {
             sum += value;
+            ++count;
         }
     }
 };

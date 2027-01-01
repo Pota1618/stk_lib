@@ -704,8 +704,29 @@ public:
         }
     }
     
+    void path_add(vertex_ptr_type u, vertex_ptr_type v, std::int64_t delta) {
+        if (u == v) {
+            add(u, delta);
+            return;
+        }
+        assert(connected(u, v));
+
+        expose(u);
+        auto root = expose(v);
+        vertices[u].value += delta;
+        pool[root].apply(delta);
+        vertices[v].value += delta;
+        deexpose(v);
+        deexpose(u);
+    }
+    
     std::int64_t path_sum(vertex_ptr_type u, vertex_ptr_type v) {
-        if (u == v) return vertices[u].value;
+        if (u == v) {
+            expose(u);
+            auto ans = vertices[u].value;
+            deexpose(u);
+            return ans;
+        }
 
         assert(connected(u, v));
 
